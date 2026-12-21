@@ -1,0 +1,44 @@
+# Builds the voice track for an episode from script.json and writes timeline.json with exact line timings.
+# Voices are our own blends of Kokoro (Apache-2.0) style vectors. Never a clone of a real person.
+import json, sys, subprocess, numpy as np, soundfile as sf
+from kokoro_onnx import Kokoro
+
+ep = sys.argv[1]                      # e.g. episodes/night1
+MODEL = sys.argv[2] if len(sys.argv) > 2 else '/home/claude/zombie/voice'
+k = Kokoro(f'{MODEL}/kokoro.onnx', f'{MODEL}/voices.bin')
+V = {
+    'nar': (0.55 * k.get_voice_style('am_onyx') + 0.45 * k.get_voice_style('am_michael'), 1.12),
+    'caller': (0.6 * k.get_voice_style('bm_george') + 0.4 * k.get_voice_style('bm_lewis'), 1.0),
+}
+GAP = {'same': 0.18, 'switch': 0.32}   # never more than 0.6 s of silence
+script = json.load(open(f'{ep}/script.json'))
+SR = 24000
+pieces, t, prev = [], 0.05, None
+for ln in script['lines']:
+    style, speed = V[ln['who']]
+    takes = [k.create(ln['text'], voice=style, speed=speed + d, lang='en-us')[0] for d in (0.0, 0.04)]
+    # pick the take with the least leading/trailing silence (tighter = punchier)
+    def trim(a):
+        idx = np.where(np.abs(a) > 0.01)[0]
+        return a[max(0, idx[0] - 240): idx[-1] + 480] if len(idx) else a
+    s = min((trim(x) for x in takes), key=len)
+    if prev is not None:
+        t += GAP['same'] if prev == ln['who'] else GAP['switch']
+    ln['t0'] = round(t, 3); ln['dur'] = round(len(s) / SR, 3); ln['t1'] = round(t + len(s) / SR, 3)
+    pieces.append((ln['who'], t, s)); t += len(s) / SR; prev = ln['who']
+total = t + 0.35
+for who in ('nar', 'caller'):
+    buf = np.zeros(int(total * SR) + SR, dtype=np.float32)
+    for w, at, s in pieces:
+        if w == who:
+            i = int(at * SR); buf[i:i + len(s)] += s
+    sf.write(f'{ep}/vo_{who}.wav', buf[: int(total * SR)], SR)
+# radio filter on the Caller: band-limited, a little grit
+subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f'{ep}/vo_caller.wav', '-af',
+                'highpass=f=350,lowpass=f=3200,acrusher=bits=10:mix=0.25,volume=1.4', f'{ep}/vo_caller_radio.wav'], check=True)
+subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f'{ep}/vo_nar.wav', '-i', f'{ep}/vo_caller_radio.wav',
+                '-filter_complex', 'amix=inputs=2:normalize=0', f'{ep}/vo.wav'], check=True)
+script['duration'] = round(total, 3)
+json.dump(script, open(f'{ep}/timeline.json', 'w'), indent=1)
+for ln in script['lines']: print(f"{ln['t0']:6.2f}-{ln['t1']:6.2f} {ln['who']:6s} {ln['text']}")
+print('total', round(total, 2))
