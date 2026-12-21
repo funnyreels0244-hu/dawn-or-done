@@ -30,9 +30,10 @@ await page.goto(`http://localhost:${port}/page.html`);
 await page.waitForFunction('window.ready === true', { timeout: 60000 });
 await page.evaluate(() => document.fonts.ready);
 const dur = await page.evaluate(() => S.duration);
-const dir = fs.mkdtempSync('/tmp/frames-'); const n = Math.round(dur * FPS);
+const dir = process.env.FRAMES_DIR || fs.mkdtempSync('/tmp/frames-'); const n = Math.round(dur * FPS);
+const F0 = Math.round(Number(process.env.FROM || 0) * FPS), F1 = process.env.TO ? Math.round(Number(process.env.TO) * FPS) : n;
 const t0 = Date.now();
-for (let f = 0; f < n; f++) {
+for (let f = F0; f < F1; f++) {
   const b64 = await page.evaluate(t => { S.renderFrame(t); return document.querySelector('canvas:last-of-type').toDataURL('image/jpeg', 0.92).split(',')[1]; }, f / FPS);
   fs.writeFileSync(`${dir}/f${String(f).padStart(5, '0')}.jpg`, Buffer.from(b64, 'base64'));
   if (f % 30 === 0) console.log(`frame ${f}/${n} ${((Date.now() - t0) / 1000).toFixed(0)}s`);
