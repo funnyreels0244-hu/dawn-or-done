@@ -46,6 +46,7 @@ export function faceTexture(mood = 'calm', skin = '#e0ac7e') {
     x.beginPath(); x.arc(cx + 34, cy - 12, mood === 'shocked' ? 6 : 7, 0, 7); x.fill();
     x.lineWidth = 6; x.beginPath();
     if (mood === 'shocked') { x.ellipse(cx, cy + 34, 12, 16, 0, 0, 7); x.fill(); }
+    else if (mood === 'happy') { x.moveTo(cx - 24, cy + 26); x.quadraticCurveTo(cx, cy + 46, cx + 24, cy + 26); x.stroke(); }
     else if (mood === 'scared') { x.moveTo(cx - 22, cy + 38); x.quadraticCurveTo(cx, cy + 26, cx + 22, cy + 38); x.stroke(); }
     else if (mood === 'determined') { x.moveTo(cx - 20, cy + 32); x.lineTo(cx + 20, cy + 30); x.stroke();
       x.lineWidth = 7; x.beginPath(); x.moveTo(cx - 52, cy - 46); x.lineTo(cx - 18, cy - 36); x.moveTo(cx + 52, cy - 46); x.lineTo(cx + 18, cy - 36); x.stroke(); }
@@ -94,7 +95,8 @@ export function snow(count = 900, area = 40, height = 20) {
   const geo = new THREE.BufferGeometry(); const p = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) { p[i * 3] = (Math.random() - 0.5) * area; p[i * 3 + 1] = Math.random() * height; p[i * 3 + 2] = (Math.random() - 0.5) * area; }
   geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
-  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.09, transparent: true, opacity: 0.85 }));
+  const dot = canvasTex(32, 32, (x) => { const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); });
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.07, map: dot, transparent: true, opacity: 0.85, depthWrite: false }));
   pts.userData.base = p.slice(); pts.userData.height = height; return pts;
 }
 export function stepSnow(pts, t) {
@@ -118,6 +120,16 @@ export function makeRenderer() {
   return { renderer, gl, out, ctx: out.getContext('2d') };
 }
 // bold top-third caption, white fill with heavy black stroke
+// lowercase subtitle for muted viewers, lower third
+export function subtitle(ctx, text, { y = 1500, size = 66 } = {}) {
+  if (!text) return;
+  ctx.save(); ctx.font = `${size}px Anton, Impact, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const words = text.split(' '), lines = []; let cur = '';
+  for (const w of words) { const tryL = cur ? cur + ' ' + w : w; if (ctx.measureText(tryL).width > W * 0.82) { lines.push(cur); cur = w; } else cur = tryL; }
+  lines.push(cur);
+  lines.forEach((ln, i) => { const yy = y + i * size * 1.15; ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = '#000'; ctx.strokeText(ln, W / 2, yy); ctx.fillStyle = '#ffe9a8'; ctx.fillText(ln, W / 2, yy); });
+  ctx.restore();
+}
 export function caption(ctx, text, { y = 400, size = 118, pop = 1 } = {}) {
   if (!text) return;
   ctx.save(); ctx.translate(W / 2, y); ctx.scale(pop, pop);
