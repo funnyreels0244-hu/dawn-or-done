@@ -1,0 +1,10 @@
+{
+  "name": "dawn-or-done-engine",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "puppeteer-core": "^23.11.1",
+    "three": "^0.170.0"
+  }
+}
