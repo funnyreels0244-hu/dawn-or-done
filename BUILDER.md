@@ -21,6 +21,7 @@ Why each rule exists: project doc claude/business-playbook.md.
 ## Steps
 1. script.json, then `python3 episodes/make_voice.py episodes/nightN` (needs the Kokoro model folder as 2nd argument)
 2. `node qa.js episodes/nightN/scene.js /tmp/q` for one still per shot. LOOK at them. Fix faces cut off, captions over eyes, empty shots.
+   Then `node scan.js episodes/nightN/scene.js`: it checks a frame every 0.25 s for black or near-black frames. qa.js only looks at 60% of each shot, so a moving camera that starts inside a wall slips past it (Night 3's first build did this three times).
 3. Render in two halves on 2 cores: FRAMES_DIR=/tmp/f NO_MUX=1 TO=x and FROM=x, about 7 minutes. Then ffmpeg the frames to a silent mp4.
 4. score.py (own synth), then `./mux.sh`.
 
