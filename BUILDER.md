@@ -4,6 +4,10 @@ Night 2 is the quality bar. Night 1's bean-shaped `survivor()` is retired. Copy 
 
 ## Hard rules, checked by code
 Run `python3 check.py episodes/nightN` right after make_voice.py. The cloud build runs it too and stops on any FAIL: 62 to 120 seconds, first word by 0.3 s, hook done by 2.6 s and on screen, 8+ shots in the first 12 s, no shot over 2.6 s, no silence over 0.6 s, last line teases the next night. Too short? Add a real new beat, never slower talking. Night 2 went from 55 to 62 s with a wrong choice (hide in the back) and the left-right-left flashlight sweep.
+
+**The first second is our biggest problem, so it has its own check: `python3 opening.py <frames dir or mp4>`.** Render only the start first (`FRAMES_DIR=/tmp/o NO_MUX=1 TO=1.5 node render.js ...`). Frame 0 must be readable, something big must move within 0.3 s, and the whole first second must keep moving. It also stops unsafe flashing (more than 3 flashes in a second over a quarter of the screen). Night 1 scored 1.2 on motion (fail). Night 2 scored 12 (pass).
+A number can't see a story, so also shrink frame 0 to 170 px wide and answer three questions. Is the DANGER in the picture, and big? Would a stranger know what is about to go wrong with the sound off? Does it look different from the last night's frame 0? Any "no" means a new first shot. Moving the camera or flickering the lights just to pass is cheating the check.
+Write 3 different openings (first shot + first line), make a still of each, keep the strongest, and note the other two in the status doc for later tests.
 Why each rule exists: project doc claude/business-playbook.md.
 
 ## The v2 kit in engine.js

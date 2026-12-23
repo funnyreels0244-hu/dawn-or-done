@@ -22,7 +22,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           mkdir -p ~/.fonts && curl -fsSL -o ~/.fonts/Anton-Regular.ttf https://github.com/google/fonts/raw/main/ofl/anton/Anton-Regular.ttf && fc-cache -f
           npm install --no-audit --no-fund
-          pip install -q kokoro-onnx soundfile numpy scipy
+          pip install -q kokoro-onnx soundfile numpy scipy opencv-python-headless
           mkdir -p /tmp/voice && cd /tmp/voice
           B=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
           curl -fsSL -o kokoro.onnx $B/kokoro-v1.0.onnx && curl -fsSL -o voices.bin $B/voices-v1.0.bin
@@ -30,6 +30,10 @@ jobs:
         run: python3 episodes/make_voice.py episodes/$NIGHT /tmp/voice
       - name: rules check (stops the build if the episode is too short or too slow)
         run: python3 check.py episodes/$NIGHT
+      - name: opening check (renders 1.5 s first; stops the build if the first second is dead)
+        run: |
+          mkdir -p /tmp/open && FRAMES_DIR=/tmp/open NO_MUX=1 TO=1.5 node render.js episodes/$NIGHT/scene.js x.mp4 30 > /tmp/open.log 2>&1 || { tail -5 /tmp/open.log; exit 1; }
+          python3 opening.py /tmp/open
       - name: frames
         run: |
           export FRAMES_DIR=/tmp/frames NO_MUX=1; mkdir -p $FRAMES_DIR
@@ -42,6 +46,7 @@ jobs:
           ffmpeg -y -loglevel error -framerate 30 -i $FRAMES_DIR/f%05d.jpg -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p silent.mp4
       - name: sound and mix
         run: |
+          python3 opening.py silent.mp4   # whole video this time, for the flashing limit
           python3 episodes/$NIGHT/score.py episodes/$NIGHT/timeline.json episodes/$NIGHT/score.wav
           bash mux.sh episodes/$NIGHT silent.mp4 master.mp4 ${NIGHT}_upload.mp4
           ffmpeg -y -loglevel error -i ${NIGHT}_upload.mp4 -vf "fps=2,scale=150:-1,tile=16x8" -frames:v 1 ${NIGHT}_stills.jpg
