@@ -28,6 +28,8 @@ jobs:
           curl -fsSL -o kokoro.onnx $B/kokoro-v1.0.onnx && curl -fsSL -o voices.bin $B/voices-v1.0.bin
       - name: voice
         run: python3 episodes/make_voice.py episodes/$NIGHT /tmp/voice
+      - name: rules check (stops the build if the episode is too short or too slow)
+        run: python3 check.py episodes/$NIGHT
       - name: frames
         run: |
           export FRAMES_DIR=/tmp/frames NO_MUX=1; mkdir -p $FRAMES_DIR

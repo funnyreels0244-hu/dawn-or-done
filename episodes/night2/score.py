@@ -52,6 +52,9 @@ for s, r in (('outside_wide', 0.52), ('walk_out', 0.52)):
     while x < S[s][1]: step(x, 0.45); x += r
 a, b = S['beam_b']
 for i in range(1, 3): x = a + (b-a)*i/3; step(x, 1.2); step(x + 0.07, 0.9)
+for s, g in (('sweep_a', 0.5), ('sweep_b', 0.8), ('sweep_c', 1.1)):   # swing of the beam, then the ones that moved in the dark
+    if s in S: x = S[s][0]; k = K(0.18); add(x, lp(R.standard_normal(len(k)), 0.12) * np.sin(np.pi*k/0.18) * 2, 0.8); step(x + 0.16, 1.5 * g); step(x + 0.24, 1.2 * g); boom(x + 0.16, g, 66, 0.7)
+stab(S['sweep_c'][0] + 0.16, 0.6)
 for s in ('fill', 'fill_close'):
     a, b = S[s]
     for i in range(1, 3): step(a + (b-a)*i/2.99, 1.2)
