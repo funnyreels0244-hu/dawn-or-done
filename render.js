@@ -16,7 +16,8 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': types[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(res);
 }).listen(0);
 const port = server.address().port;
-fs.writeFileSync('page.html', `<!doctype html><html><body style="margin:0;background:#000">
+const PG = `page_${process.pid}.html`;
+fs.writeFileSync(PG, `<!doctype html><html><body style="margin:0;background:#000">
 <script type="module">import * as S from './${scenePath}'; window.S = S; window.ready = true;</script></body></html>`);
 
 const browser = await puppeteer.launch({
@@ -26,7 +27,7 @@ const browser = await puppeteer.launch({
 const page = await browser.newPage();
 page.on('console', m => console.log('page:', m.text()));
 page.on('pageerror', e => console.error('page error:', e.message));
-await page.goto(`http://localhost:${port}/page.html`);
+await page.goto(`http://localhost:${port}/${PG}`);
 await page.waitForFunction('window.ready === true', { timeout: 60000 });
 await page.evaluate(() => document.fonts.ready);
 const dur = await page.evaluate(() => S.duration);
@@ -38,7 +39,8 @@ for (let f = F0; f < F1; f++) {
   fs.writeFileSync(`${dir}/f${String(f).padStart(5, '0')}.jpg`, Buffer.from(b64, 'base64'));
   if (f % 30 === 0) console.log(`frame ${f}/${n} ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 }
-await browser.close(); server.close();
+await browser.close(); server.close(); fs.unlinkSync(PG);
+if (process.env.NO_MUX) process.exit(0);
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', `${dir}/f%05d.jpg`,
   '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', outFile]);
 console.log('wrote', outFile, 'frames in', dir);
