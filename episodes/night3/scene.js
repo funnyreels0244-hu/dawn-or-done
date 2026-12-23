@@ -210,12 +210,15 @@ const RIDE = (t, sw = 0) => ({ armL: 2.95, armR: 2.75, elL: 0.25, elR: 0.45, leg
 
 // frame 0 and the last frame share one camera (the loop): offsets from the hero, (right, up, back)
 const J0 = [-5.6, 0.5]; const jumpY = p => 15 + 1.7 * Math.sin(PI * p);
-const OFF_A = [0.9, 5.2, 5.8], OFF_B = [2.0, 4.2, 4.5], OFF_L = [0.7, -12.3, -8.2], FOV0 = 58;
+const OFF_A = [0.9, 5.2, 5.8], OFF_B = [2.6, 3.8, 4.0], OFF_L = [0.7, -12.3, -8.2], FOV0 = 58;
 // ---------- shots ----------
 const S = {
-  jump(t, u, k) { const p = 0.3 + 0.7 * k, x = lerp(J0[0], -1.0, k), y = jumpY(p); heroAt(x, y, J0[1], -PI / 2, 'determined', k > 0.85 ? { ...JUMP, legL: 0.6, legR: 0.3, knR: 0.9 } : JUMP);
-    zArea(-5.7, -2.3, -14, 14, 0, 80, 11, t, { up: 0.75 }); zPile(-6, 1.6, 1, 0, 7.6 + k * 1.3, t * 1.8, 21, 3.6); zPile(-2, 0.2, -1, 0, 6.8 + k * 1.6, t * 1.8, 22, 3.2); zPile(-6, -5, 1, 0, 6, t, 23, 2.6);
+  jump(t, u, k) { const p = 0.3 + 0.3 * k, x = lerp(J0[0], -4.1, k), y = jumpY(p); heroAt(x, y, J0[1], -PI / 2, 'determined', JUMP);
+    zArea(-5.7, -2.3, -14, 14, 0, 80, 11, t * 2.2, { up: 0.75 }); zPile(-6, 1.6, 1, 0, 7.6 + k * 1.3, t * 2.6, 21, 3.6); zPile(-2, 0.2, -1, 0, 6.8 + k * 1.6, t * 2.6, 22, 3.2); zPile(-6, -5, 1, 0, 6, t, 23, 2.6);
     const h0 = [J0[0], jumpY(0.3), J0[1]]; return { c: [[h0[0] + OFF_A[0], h0[1] + OFF_A[1], h0[2] + OFF_A[2]], [h0[0] + OFF_B[0], h0[1] + OFF_B[1], h0[2] + OFF_B[2]], [h0[0] + OFF_L[0], h0[1] + OFF_L[1], h0[2] + OFF_L[2]], FOV0] }; },
+  jump_close(t, u, k) { const p = 0.6 + 0.4 * k, x = lerp(-4.1, -1.2, k), y = jumpY(p); heroAt(x, y, J0[1], -PI / 2, 'determined', k > 0.8 ? { ...JUMP, legL: 0.6, legR: 0.3, knR: 0.9 } : JUMP);
+    zArea(-5.7, -2.3, -14, 14, 0, 80, 11, t * 2.2, { up: 0.75 }); zPile(-6, 1.6, 1, 0, 8.9, t * 2.6, 21, 3.6); zPile(-2, 0.2, -1, 0, 8.4, t * 2.6, 22, 3.2);
+    return { c: [[-3.9, 9.7, 5.0], [-3.7, 10.1, 4.3], [-3.3, 15.4, 0.3], 58] }; },
   land(t, u, k) { const c = Math.min(1, k * 1.4); heroAt(-0.9, 15, 0.6, face(-0.9, 0.6, 1.4, 2.9), 'shocked', { legL: 1.1 * (1 - c) + 0.15, knL: 1.5 * (1 - c) + 0.2, legR: 0.9 * (1 - c), knR: 1.4 * (1 - c) + 0.1, lean: 0.5 * (1 - c) + 0.05, y: -0.42 * (1 - c), armL: 0.7, elL: 0.9, armR: 0.5, elR: 1.0, headY: -0.5 * c });
     zArea(-5.7, -2.3, -14, 14, 0, 46, 11, t, { up: 0.45 }); zPile(-6, 2.5, 1, 0, 8.4, t, 21, 3.4);
     return { c: [[1.8, 16.2, 3.5], [1.5, 16.15, 3.0], [-1.5, 16.5, 0.1], 46] }; },
@@ -286,13 +289,13 @@ const S = {
     return { c: [[37.0, 13.3, -1.4], [36.7, 13.3, -1.7], [33.6, 13.2, -5], 46], dawn: 0.05 }; },
   hosp_face(t, u, k) { heroAt(33.6, 12, CR[2], face(33.6, -5, 35.15, -3.5), 'happy', { y: breath(t), armL: 0.2, armR: 0.2, headX: -0.05 }); return { c: [[35.2, 13.5, -3.4], [35.1, 13.5, -3.55], [33.6, 13.6, -5], 38], dawn: 0.12 }; },
   dawn(t, u, k) { heroAt(33.6, 12, CR[2], -PI / 2 - 0.2, 'calm', { y: breath(t) }); zArea(18, 30.5, -20, 10, 0, 140, 56, t, { up: 0.3 }); zArea(31, 60, 3.5, 14, 0, 80, 59, t, { up: 0.3 }); zPile(31, -5, -1, 0, 9.6, t, 57, 5);
-    return { c: [[18, 15.5, 20], [19.5, 16.5, 18], [40, 15, -8], 50], dawn: lerp(0.25, 0.85, k) }; },
-  chopper(t, u, k) { heroAt(33.6, 12, CR[2], -PI / 2 - 0.2, 'shocked', { headX: -0.4, y: breath(t) }); heliAt(lerp(66, 44, k), lerp(25, 20, k), lerp(16, 8, k), t, 0.12); return { c: [[31.2, 12.7, -9.5], [31.6, 12.8, -9.2], [44, 19, 6], 52], dawn: 0.88, spot: 1 }; },
+    return { c: [[15.5, 19.5, 13.5], [17, 20, 12], [38, 13, -6], 50], dawn: lerp(0.25, 0.85, k) }; },
+  chopper(t, u, k) { heroAt(33.6, 12, CR[2], -PI / 2 - 0.2, 'shocked', { headX: -0.4, y: breath(t) }); heliAt(lerp(66, 44, k), lerp(25, 20, k), lerp(16, 8, k), t, 0.12); return { c: [[32.4, 13.0, -9.0], [32.8, 13.1, -8.7], [44, 19, 6], 52], dawn: 0.88, spot: 1 }; },
   dawn_face(t, u, k) { heroAt(33.6, 12, CR[2], face(33.6, -5, 35.25, -3.4) + 0.2, 'happy', { y: breath(t), headX: -0.15, armR: 0.3 }); heliAt(39, 19, 6.5, t, 0); return { c: [[35.3, 13.5, -3.3], [35.2, 13.5, -3.45], [33.6, 13.6, -5], 38], dawn: 1 }; },
   jump_end(t, u, k) { const z = lerp(-3.5, 1.2, k); heroAt(36, 12, z, PI, 'determined', runPose(t, 13, 0.95)); heliAt(36.4, 19.4, 7.6, t, 0); zArea(30, 46, 3.5, 14, 0, 70, 59, t, { up: 0.6 });
     return { c: [[35.4, 13.9, -7.4], [35.5, 13.8, -6.2], [36.2, 13, 5], 50], dawn: 1 }; },
   heli_wide(t, u, k) { heroAt(36, 12, lerp(1.2, 1.55, k), PI, 'determined', { ...runPose(t, 13, 0.6), lean: 0.3 }); heliAt(36.4, 19.4, 7.6, t, 0); zArea(26, 48, 3.5, 16, 0, 110, 59, t, { up: 0.6, look: [36, 6] });
-    return { c: [[22, 9.5, 20], [23, 10, 18.5], [36, 14, 3], 50], dawn: 1 }; },
+    return { c: [[24, 9.5, 16], [25, 10, 14.8], [36, 14, 3], 50], dawn: 1 }; },
   loop(t, u, k) { const p = 0.3 * k, zz = lerp(1.6, 1.6 + 4.4 * 0.3, k), E = [36, 12 + 1.7 * Math.sin(PI * 0.3), 1.6 + 4.4 * 0.3]; heroAt(36, 12 + 1.7 * Math.sin(PI * p), zz, PI, 'determined', k < 0.25 ? { ...runPose(t, 13, 0.8), lean: 0.35 } : JUMP);
     heliAt(36.4, 19.4, 7.6, t, 0); zArea(31, 46, 4, 14, 0, 60, 59, t, { up: 0.6 }); zPile(36.4, 2, 0, 1, 8.3 + k * 0.5, t, 66, 3.6); zArea(31, 46, 2.4, 6, 0, 50, 68, t, { up: 0.75 });
     const m = o => [E[0] - o[2], E[1] + o[1], E[2] + o[0]]; return { c: [m([1.6, 6.2, 7.0]), m(OFF_A), m(OFF_L), FOV0], dawn: 1 }; },
