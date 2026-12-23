@@ -216,9 +216,11 @@ const S = {
   jump(t, u, k) { const p = 0.3 + 0.3 * k, x = lerp(J0[0], -4.1, k), y = jumpY(p); heroAt(x, y, J0[1], -PI / 2, 'determined', JUMP);
     zArea(-5.7, -2.3, -14, 14, 0, 80, 11, t * 2.2, { up: 0.75 }); zPile(-6, 1.6, 1, 0, 7.6 + k * 1.3, t * 2.6, 21, 3.6); zPile(-2, 0.2, -1, 0, 6.8 + k * 1.6, t * 2.6, 22, 3.2); zPile(-6, -5, 1, 0, 6, t, 23, 2.6);
     const h0 = [J0[0], jumpY(0.3), J0[1]]; return { c: [[h0[0] + OFF_A[0], h0[1] + OFF_A[1], h0[2] + OFF_A[2]], [h0[0] + OFF_B[0], h0[1] + OFF_B[1], h0[2] + OFF_B[2]], [h0[0] + OFF_L[0], h0[1] + OFF_L[1], h0[2] + OFF_L[2]], FOV0] }; },
-  jump_close(t, u, k) { const p = 0.6 + 0.4 * k, x = lerp(-4.1, -1.2, k), y = jumpY(p); heroAt(x, y, J0[1], -PI / 2, 'determined', k > 0.8 ? { ...JUMP, legL: 0.6, legR: 0.3, knR: 0.9 } : JUMP);
-    zArea(-5.7, -2.3, -14, 14, 0, 80, 11, t * 2.2, { up: 0.75 }); zPile(-6, 1.6, 1, 0, 8.9, t * 2.6, 21, 3.6); zPile(-2, 0.2, -1, 0, 8.4, t * 2.6, 22, 3.2);
-    return { c: [[-3.9, 9.7, 5.0], [-3.7, 10.1, 4.3], [-3.3, 15.4, 0.3], 58] }; },
+  // low in the alley: three climbers lunge at the camera while the hero sails over them (danger fills the frame)
+  jump_close(t, u, k) { const p = 0.35 + 0.5 * k, x = lerp(-5.1, -2.9, k), y = jumpY(p); heroAt(x, y, J0[1], -PI / 2, 'determined', JUMP);
+    const up = 0.75 * Math.min(1, k * 1.6); clAt(0, -4.95, 7.15 + up, 5.6, PI + 0.25, REACH(t * 2.2, 0)); clAt(1, -3.1, 6.95 + up * 1.2, 5.9, PI - 0.3, REACH(t * 2.2, 1)); clAt(2, -4.05, 6.5 + up * 1.4, 5.2, PI, REACH(t * 2.2, 2));
+    zPile(-6, 1.6, 1, 0, 8.9, t * 2.6, 21, 3.6); zPile(-2, 0.2, -1, 0, 8.4, t * 2.6, 22, 3.2);
+    return { c: [[-4.0, 7.3, 9.2], [-4.0, 7.5, 8.7], [-4.0, 13.2, 0.5], 62] }; },
   land(t, u, k) { const c = Math.min(1, k * 1.4); heroAt(-0.9, 15, 0.6, face(-0.9, 0.6, 1.4, 2.9), 'shocked', { legL: 1.1 * (1 - c) + 0.15, knL: 1.5 * (1 - c) + 0.2, legR: 0.9 * (1 - c), knR: 1.4 * (1 - c) + 0.1, lean: 0.5 * (1 - c) + 0.05, y: -0.42 * (1 - c), armL: 0.7, elL: 0.9, armR: 0.5, elR: 1.0, headY: -0.5 * c });
     zArea(-5.7, -2.3, -14, 14, 0, 46, 11, t, { up: 0.45 }); zPile(-6, 2.5, 1, 0, 8.4, t, 21, 3.4);
     return { c: [[1.8, 16.2, 3.5], [1.5, 16.15, 3.0], [-1.5, 16.5, 0.1], 46] }; },
