@@ -9,7 +9,10 @@ k = Kokoro(f'{MODEL}/kokoro.onnx', f'{MODEL}/voices.bin')
 V = {
     'nar': (0.55 * k.get_voice_style('am_onyx') + 0.45 * k.get_voice_style('am_michael'), 1.12),
     'caller': (0.6 * k.get_voice_style('bm_george') + 0.4 * k.get_voice_style('bm_lewis'), 1.0),
+    'guest': (0.6 * k.get_voice_style('am_fenrir') + 0.4 * k.get_voice_style('am_puck'), 1.06),   # one guest per night (Night 3: the stranger)
 }
+FX = {'caller': 'highpass=f=350,lowpass=f=3200,acrusher=bits=10:mix=0.25,volume=1.4',   # radio
+      'guest': 'highpass=f=160,aecho=0.8:0.6:90|170:0.22|0.12,volume=1.25'}              # shouting across rooftops
 GAP = {'same': 0.18, 'switch': 0.32}   # never more than 0.6 s of silence
 script = json.load(open(f'{ep}/script.json'))
 SR = 24000
@@ -27,17 +30,18 @@ for ln in script['lines']:
     ln['t0'] = round(t, 3); ln['dur'] = round(len(s) / SR, 3); ln['t1'] = round(t + len(s) / SR, 3)
     pieces.append((ln['who'], t, s)); t += len(s) / SR; prev = ln['who']
 total = t + 0.35
-for who in ('nar', 'caller'):
+whos = sorted({w for w, _, _ in pieces}, key=lambda w: w != 'nar'); files = []
+for who in whos:
     buf = np.zeros(int(total * SR) + SR, dtype=np.float32)
     for w, at, s in pieces:
         if w == who:
             i = int(at * SR); buf[i:i + len(s)] += s
-    sf.write(f'{ep}/vo_{who}.wav', buf[: int(total * SR)], SR)
-# radio filter on the Caller: band-limited, a little grit
-subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f'{ep}/vo_caller.wav', '-af',
-                'highpass=f=350,lowpass=f=3200,acrusher=bits=10:mix=0.25,volume=1.4', f'{ep}/vo_caller_radio.wav'], check=True)
-subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f'{ep}/vo_nar.wav', '-i', f'{ep}/vo_caller_radio.wav',
-                '-filter_complex', 'amix=inputs=2:normalize=0', f'{ep}/vo.wav'], check=True)
+    sf.write(f'{ep}/vo_{who}.wav', buf[: int(total * SR)], SR); f = f'{ep}/vo_{who}.wav'
+    if who in FX:
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f, '-af', FX[who], f'{ep}/vo_{who}_fx.wav'], check=True); f = f'{ep}/vo_{who}_fx.wav'
+    files.append(f)
+args = sum((['-i', f] for f in files), [])
+subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *args, '-filter_complex', f'amix=inputs={len(files)}:normalize=0', f'{ep}/vo.wav'], check=True)
 script['duration'] = round(total, 3)
 json.dump(script, open(f'{ep}/timeline.json', 'w'), indent=1)
 for ln in script['lines']: print(f"{ln['t0']:6.2f}-{ln['t1']:6.2f} {ln['who']:6s} {ln['text']}")
