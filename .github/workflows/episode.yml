@@ -1,0 +1,54 @@
+name: episode
+# Builds one whole night in the cloud and banks it on branch "media": voice, frames, score, mix, stills.
+on:
+  workflow_dispatch:
+    inputs:
+      night: { description: "folder under episodes/, e.g. night2", required: true }
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: { NIGHT: "${{ inputs.night }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: tools
+        run: |
+          [[ "$NIGHT" =~ ^[a-z0-9_]+$ ]] || exit 1
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          mkdir -p ~/.fonts && curl -fsSL -o ~/.fonts/Anton-Regular.ttf https://github.com/google/fonts/raw/main/ofl/anton/Anton-Regular.ttf && fc-cache -f
+          npm install --no-audit --no-fund
+          pip install -q kokoro-onnx soundfile numpy scipy
+          mkdir -p /tmp/voice && cd /tmp/voice
+          B=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
+          curl -fsSL -o kokoro.onnx $B/kokoro-v1.0.onnx && curl -fsSL -o voices.bin $B/voices-v1.0.bin
+      - name: voice
+        run: python3 episodes/make_voice.py episodes/$NIGHT /tmp/voice
+      - name: frames
+        run: |
+          export FRAMES_DIR=/tmp/frames NO_MUX=1; mkdir -p $FRAMES_DIR
+          D=$(python3 -c "import json;print(json.load(open('episodes/$NIGHT/timeline.json'))['duration'])")
+          P=(); for i in 0 1 2 3; do
+            A=$(python3 -c "print(round($D*$i/4*30)/30)"); Z=$(python3 -c "print(round($D*($i+1)/4*30)/30)")
+            FROM=$A TO=$Z node render.js episodes/$NIGHT/scene.js x.mp4 30 > /tmp/r$i.log 2>&1 & P+=($!)
+          done
+          for p in "${P[@]}"; do wait $p || { tail -5 /tmp/r*.log; exit 1; }; done
+          ffmpeg -y -loglevel error -framerate 30 -i $FRAMES_DIR/f%05d.jpg -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p silent.mp4
+      - name: sound and mix
+        run: |
+          python3 episodes/$NIGHT/score.py episodes/$NIGHT/timeline.json episodes/$NIGHT/score.wav
+          bash mux.sh episodes/$NIGHT silent.mp4 master.mp4 ${NIGHT}_upload.mp4
+          ffmpeg -y -loglevel error -i ${NIGHT}_upload.mp4 -vf "fps=2,scale=150:-1,tile=16x8" -frames:v 1 ${NIGHT}_stills.jpg
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ inputs.night }}", path: master.mp4, retention-days: 30 }
+      - name: bank it
+        run: |
+          mkdir /tmp/out && cp ${NIGHT}_upload.mp4 ${NIGHT}_stills.jpg /tmp/out/
+          [ -f episodes/$NIGHT/captions.json ] && cp episodes/$NIGHT/captions.json /tmp/out/${NIGHT}_captions.json
+          git config user.name "dawn-or-done builder"; git config user.email "actions@users.noreply.github.com"
+          rm -rf /tmp/m; if git ls-remote --exit-code origin media; then git fetch --depth 1 origin media && git worktree add /tmp/m FETCH_HEAD; else git worktree add --detach /tmp/m && (cd /tmp/m && git checkout --orphan media && git rm -rfq .); fi
+          mkdir -p /tmp/m/media && cp /tmp/out/* /tmp/m/media/ && cd /tmp/m && git add media && git commit -qm "bank $NIGHT" && git push origin HEAD:media
