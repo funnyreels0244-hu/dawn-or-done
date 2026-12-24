@@ -1,6 +1,6 @@
 // Night 3: the rooftops. Rule: stay above the third floor. Pick 1 of 3, every outcome shown; the safe-looking way is the trap; survive.
 // New hero (olive jacket, ponytail, backpack), new villains (hunched climbers with amber eyes, stacking up walls), new city set. All drawn in code.
-import { THREE, W, H, toon, ol, person, runPose, blob, glow, rng, makeRenderer, caption, subtitle, camMove, canvasTex, lerp } from '../../engine.js';
+import { THREE, W, H, toon, ol, person, runPose, blob, glow, rng, makeRenderer, caption, subtitle, camMove, canvasTex, lerp, LOOK, shadowRig, handheld, makePost, car } from '../../engine.js';
 const TL = await (await fetch(new URL('./timeline.json', import.meta.url))).json();
 export const duration = TL.duration; const LINES = TL.lines;
 const lineAt = t => LINES.find((l, i) => t >= l.t0 - 0.05 && t < (LINES[i + 1]?.t0 ?? duration + 1) - 0.05) || LINES[0];
@@ -15,11 +15,12 @@ const scene = new THREE.Scene(); scene.fog = new THREE.Fog(FOGN.clone(), 45, 200
 const cam = new THREE.PerspectiveCamera(45, W / H, 0.05, 900);
 const HEMI_N = new THREE.Color(0x9a90f0), HEMI_D = new THREE.Color(0xffd6c4);
 const hemi = new THREE.HemisphereLight(HEMI_N.clone(), 0x241634, 1.25); scene.add(hemi);
-const moon = new THREE.DirectionalLight(0xc8ceff, 1.5); moon.position.set(-30, 60, 25); scene.add(moon);
+const MOONL = [-34, 52, 30], RIMN = 0xa8c4ff; const moon = new THREE.DirectionalLight(0xd6dcff, 1.5); moon.position.set(...MOONL); scene.add(moon);
+const MOONC = new THREE.Color(0xd6dcff), SUNC = new THREE.Color(0xffb482);
 const sun = new THREE.DirectionalLight(0xffa870, 0); sun.position.set(90, 14, -20); scene.add(sun);
 const OUT = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide });
 const add = (o, x, y, z, ry = 0, p = scene) => { o.position.set(x, y, z); o.rotation.y = ry; p.add(o); return o; };
-const box = (w, h, d, c, out = 0.02) => ol(new THREE.BoxGeometry(w, h, d), typeof c === 'number' ? toon(c) : c, out);
+const box = (w, h, d, c, out = 0.02) => ol(new THREE.BoxGeometry(w, h, d), typeof c === 'number' ? toon(c, { surf: 0.3 }) : c, out);
 const plane = (w, h, W2, H2, draw, opt = {}) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: canvasTex(W2, H2, draw), ...opt }));
 const dot = canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
 const glowSprite = (c, s) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); m.scale.setScalar(s); return m; };
@@ -39,13 +40,13 @@ const MOONDIR = new THREE.Vector3(-0.55, 0.42, -0.72).normalize();
 // ---------- ground + buildings ----------
 const gT = canvasTex(256, 256, x => { x.fillStyle = '#34324a'; x.fillRect(0, 0, 256, 256); const q = rng(3); for (let i = 0; i < 900; i++) { x.fillStyle = q() > 0.5 ? '#3c3a55' : '#2c2a40'; x.fillRect(q() * 256, q() * 256, 3, 3); } }); gT.wrapS = gT.wrapT = THREE.RepeatWrapping; gT.repeat.set(220, 220);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), toon(0xffffff, { map: gT })); ground.rotation.x = -PI / 2; scene.add(ground);
-const PALS = ['#6a5a7e', '#7e6452', '#526a80', '#8a7a62', '#4a5268', '#90604e', '#c9cdd6', '#5e7262'];
+const PALS = ['#6a5a7e', '#7e6452', '#526a80', '#8a7a62', '#4a5268', '#90604e', '#a4aabb', '#5e7262'];
 const WALLM = PALS.map((wall, s) => { const q = rng(s * 13 + 7), lit = []; for (let i = 0; i < 16; i++) lit.push(q() < 0.3 ? (q() < 0.8 ? '#ffcf7e' : '#9fd4ff') : null);
   const cell = (x, emis) => { x.fillStyle = emis ? '#000' : wall; x.fillRect(0, 0, 256, 256); if (!emis) { x.fillStyle = 'rgba(0,0,0,.2)'; for (let f = 0; f < 4; f++) x.fillRect(0, f * 64 + 56, 256, 8); }
     for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const L = lit[i * 4 + j]; if (emis) { if (L) { x.fillStyle = L; x.fillRect(i * 64 + 14, j * 64 + 10, 36, 40); } } else { x.fillStyle = '#20243a'; x.fillRect(i * 64 + 12, j * 64 + 8, 40, 44); x.fillStyle = L || '#2a3150'; x.fillRect(i * 64 + 14, j * 64 + 10, 36, 40); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(i * 64 + 31, j * 64 + 10, 3, 40); } } };
   const map = canvasTex(256, 256, x => cell(x, 0)), em = canvasTex(256, 256, x => cell(x, 1)); for (const t of [map, em]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return toon(0xffffff, { map, emissive: 0xffffff, emissiveMap: em, emissiveIntensity: 1 }); });
-const roofM = toon(0x47435a), parM = toon(0x5a5470);
+const roofM = toon(0x4c475f, { surf: 0.5, seam: 2.5 }), parM = toon(0x655f7c, { surf: 0.4, seam: 1.5 });
 function bldg(cx, cz, w, d, floors, pal = 0, base = 0, props = null, outline = 0.05) {
   const h = floors * FL, g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv;
   for (let f = 0; f < 6; f++) { if (f === 2 || f === 3) continue; const fw = f < 2 ? d : w; for (let i = f * 4; i < f * 4 + 4; i++) uv.setXY(i, uv.getX(i) * fw / 10, uv.getY(i) * floors / 4); }
@@ -73,26 +74,28 @@ bldg(-22, 2, 9, 14, 8, 5, 0, []); bldg(38, -30, 12, 10, 7, 3, 0, []); bldg(20, 2
 const wing = bldg(38, -6, 14, 16, 4, 6, 0, [['ac', 42, -11], ['vent', 43, 0]]);
 const tower = bldg(52, -6, 14, 18, 12, 6, 0, [['ac', 56, 1]]);
 const pad = plane(9, 9, 256, 256, (x, w) => { x.fillStyle = '#4a4e5a'; x.beginPath(); x.arc(128, 128, 126, 0, 7); x.fill(); x.strokeStyle = '#ffd23a'; x.lineWidth = 10; x.beginPath(); x.arc(128, 128, 112, 0, 7); x.stroke(); x.fillStyle = '#fff'; x.fillRect(80, 64, 22, 128); x.fillRect(154, 64, 22, 128); x.fillRect(80, 117, 96, 22); }, { transparent: true }); pad.rotation.x = -PI / 2; add(pad, 51, 36.03, -7);
+// the hospital: a lit cross and a sign on the side that faces the hero, helipad lights on the wing
+{ const wm = new THREE.MeshBasicMaterial({ color: 0xff4a3e }); for (const [h, w] of [[5.2, 1.7], [1.7, 5.2]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.3, h, w), wm); add(b, 44.8, 30.2, -6); } const sg0 = plane(10.5, 2.1, 1024, 205, (x, w, h) => { x.fillStyle = '#16203a'; x.fillRect(0, 0, w, h); x.fillStyle = '#f2f7ff'; x.font = '170px Anton'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('HOSPITAL', w / 2, h / 2 + 8); }); add(sg0, 44.86, 25.2, -6, -PI / 2); }
 const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff2a1a, fog: false })); add(beacon, 58, 37.2, -14.5); const beaconG = glowSprite(0xff3a2a, 7); add(beaconG, 58, 37.2, -14.5); add(box(0.12, 1.2, 0.12, 0x3a3a46), 58, 36.6, -14.5);
-for (const [x, z, c] of [[14, 6, 0x6a3a3a], [19, -12, 0x3a4a6a], [25, 3, 0x5a5a3a], [9, -16, 0x4a6a5a]]) { const car = new THREE.Group(); car.add(P(box(4, 1, 1.9, c), 0, 0.6, 0), P(box(2.2, 0.8, 1.7, c), -0.2, 1.4, 0)); add(car, x, 0, z, (x * 7) % 3); }
+for (const [x, z, c] of [[14, 6, 0x6a3a3a], [19, -12, 0x3a4a6a], [25, 3, 0x5a5a3a], [9, -16, 0x4a6a5a]]) add(car(c, true), x, 0, z, (x * 7) % 3);
 const signT = (txt, bg, fg, w2 = 256, h2 = 256, size = 200) => (x, w, h) => { x.fillStyle = bg; x.fillRect(0, 0, w, h); x.fillStyle = fg; x.font = `${size}px Anton`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, w / 2, h / 2 + size * 0.06); };
 const sign3 = plane(1.9, 1.9, 256, 256, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = 'rgba(255,214,58,.92)'; x.font = '200px Anton'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('3', w / 2, h / 2 + 10); }, { transparent: true }); add(sign3, -5.96, 7.4, 4.4, PI / 2);
 // street lamps (pool of 4 lights moved per set)
-const lamps = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xffa64a, 0, 30, 1.1); scene.add(l); return l; });
-const LAMPS = { m: [[-4, 6, 3], [13, 7, -1], [24, 7, -10], [-3, 7, -15]], g: [[0, 6, 186], [22, 7, 192], [10, 7, 214], [-6, 7, 205]], b: [[-202, 6, 6], [-195, 6, -4], [-178, 15, 8], [-170, 15, -8]] };
+const lamps = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xffdab4, 0, 30, 1.1); scene.add(l); return l; });
+const LAMPS = { m: [[-4, 6, 9], [13, 7, -1], [24, 7, -10], [-3, 7, -15]], g: [[0, 6, 186], [22, 7, 192], [27, 7, 216], [-6, 7, 205]], b: [[-202, 6, 6], [-195, 6, -4], [-178, 15, 8], [-170, 15, -8]] };
 for (const k in LAMPS) for (const [x, y, z] of LAMPS[k]) { const b0 = k === 'b' && y > 10 ? 9 : 0, h = y - b0 + 0.3; add(box(0.18, h, 0.18, 0x2e2e3a), x + 0.6, b0 + h / 2, z); add(box(0.9, 0.12, 0.14, 0x2e2e3a), x + 0.2, y + 0.25, z); add(glowSprite(0xffb060, 2.2), x, y, z); }
 
 // ---------- garage set (G) ----------
 const G = [0, 0, 200];
 bldg(G[0] - 9, G[2] - 2, 10, 14, 5, 1, 0, [['ac', G[0] - 10, G[2] + 2]]);
-const slabM = toon(0x8e8a9e), colM = toon(0x6e6a80), rampM = toon(0x7a7690);
+const slabM = toon(0x7d798e, { surf: 0.45, seam: 3 }), colM = toon(0x6e6a80, { surf: 0.4 }), rampM = toon(0x7a7690, { surf: 0.4, seam: 2 });
 for (let lv = 1; lv <= 4; lv++) { const y = lv * FL; add(box(24, 0.35, 11, slabM, 0.03), G[0] + 10, y, G[2] - 2.5); add(box(24, 0.9, 0.25, toon(0xc8c2d8), 0.02), G[0] + 10, y + 0.55, G[2] - 8); add(box(6, 0.35, 5, slabM, 0.03), G[0] + 19, y, G[2] + 5.5); add(box(6, 0.35, 5, slabM, 0.03), G[0] + 1, y, G[2] + 5.5); }
 add(box(6, 0.35, 5, slabM, 0.03), G[0] + 1, 0.1, G[2] + 5.5);
 const RAMPS = [0, 1, 2, 3].map(i => { const r = box(12.4, 0.3, 4.6, rampM, 0.03); r.rotation.z = Math.atan2(3, 12); add(r, G[0] + 10, i * 3 + 1.5, G[2] + 5.5, 0); r.rotation.z = Math.atan2(3, 12); return r; });
 for (let i = 0; i < 4; i++) for (const x of [-1.6, 4, 10, 16, 21.6]) for (const z of [-7.8, 3, 7.8]) add(box(0.5, 3, 0.5, colM, 0.02), G[0] + x, i * 3 + 1.5, G[2] + z);
 const PS = plane(2, 2, 256, 256, signT('P', '#2a5ab8', '#fff'), { side: THREE.DoubleSide }); add(PS, G[0] + 22.3, 10.5, G[2] - 8.3);
 const L4 = plane(1.4, 1.4, 256, 256, signT('4', '#ffd23a', '#1a1a1a'), { side: THREE.DoubleSide }); add(L4, G[0] + 4, 13.6, G[2] + 3.3);
-for (const [x, z, c] of [[3, -5, 0x8a3a3a], [9, -5.2, 0x3a5a8a], [17, -4.8, 0x5a6a3a], [13, 0.5, 0x6a4a7a]]) { const car = new THREE.Group(); car.add(P(box(3.6, 0.9, 1.8, c), 0, 0.55, 0), P(box(2, 0.7, 1.6, c), -0.2, 1.3, 0)); add(car, G[0] + x, 12.18, G[2] + z, PI / 2); }
+for (const [x, z, c] of [[3, -5, 0x8a3a3a], [9, -5.2, 0x3a5a8a], [17, -4.8, 0x5a6a3a], [13, 0.5, 0x6a4a7a]]) add(car(c), G[0] + x, 12.18, G[2] + z, PI / 2);
 bldg(G[0] + 32, G[2] - 4, 10, 12, 6, 4, 0, []); bldg(G[0] + 10, G[2] - 22, 14, 10, 7, 0, 0, []); bldg(G[0] + 12, G[2] + 36, 16, 10, 5, 2, 0, []);
 skyline(G[0] + 10, G[2], 26, 77, 45, 150);
 
@@ -100,7 +103,7 @@ skyline(G[0] + 10, G[2], 26, 77, 45, 150);
 const Bo = [-200, 0, 0];
 const tA = bldg(Bo[0] - 10, Bo[2], 10, 12, 8, 3, 0, [['tank', Bo[0] - 12, Bo[2] - 3]]);
 const tC = bldg(Bo[0] + 22.5, Bo[2], 10, 12, 6, 5, 9, [['ac', Bo[0] + 22, Bo[2] + 2]]);
-const hillM = toon(0x6a6478); add(box(60, 9, 80, hillM, 0.04), Bo[0] + 42, 4.5, Bo[2]);
+const hillM = toon(0x6a6478, { surf: 0.5 }); add(box(60, 9, 80, hillM, 0.04), Bo[0] + 42, 4.5, Bo[2]);
 for (let i = 0; i < 10; i++) add(box(1.05, (i + 1) * 0.9, 14, toon(i % 2 ? 0x7a7488 : 0x847e92), 0.015), Bo[0] + 2.5 + i, (i + 1) * 0.45, Bo[2]);
 const glassM = new THREE.MeshBasicMaterial({ color: 0x9fe0ff, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
 const bridge = new THREE.Group(); scene.add(bridge); bridge.position.set(Bo[0], 0, Bo[2]);
@@ -190,15 +193,20 @@ const CL = [0, 1, 2, 3].map(climber);
 const REACH = (t, i) => ({ armL: 2.6 + Math.sin(t * 5 + i) * 0.2, armR: 2.3 + Math.sin(t * 4 + i * 2) * 0.25, elL: 0.3, elR: 0.5, lean: 0.15, headX: -0.55, headZ: (i % 2 - 0.5) * 0.3, legL: 0.3, knL: 0.5 });
 const clAt = (i, x, y, z, ry, p) => { const c = CL[i]; c.visible = true; c.position.set(x, y, z); c.rotation.set(0, ry, 0); c.pose(p); };
 
+// fire escape on the alley wall of roof B: its landing is floor three, exactly as high as they climb
+const FE = { x: -3.15, y: 9.45, z: 1.0 };
+{ const mt = toon(0x3b4154, { surf: 0.3 }); for (let i = 0; i < 9; i++) add(box(0.1, 0.06, 4.2, mt, 0.012), -2.08 - i * 0.133, FE.y, FE.z + 0.2);
+  add(box(0.09, 0.14, 4.3, mt, 0.014), FE.x - 0.02, FE.y - 0.02, FE.z + 0.2); for (const z of [-1.9, 2.3]) { add(box(1.2, 0.14, 0.09, mt, 0.012), -2.6, FE.y - 0.02, FE.z + z); add(box(1.2, 0.05, 0.05, mt, 0.01), -2.6, FE.y + 0.95, FE.z + z); add(box(0.05, 0.95, 0.05, mt, 0.01), FE.x, FE.y + 0.5, FE.z + z); const br = box(0.07, 1.5, 0.07, mt, 0.01); add(br, -2.5, FE.y - 0.6, FE.z + z); br.rotation.z = 0.75; }
+  for (const z of [-1.5, -0.98]) add(box(0.05, 6.4, 0.05, mt, 0.01), -2.35, FE.y + 3.1, FE.z + z); for (let i = 0; i < 16; i++) add(box(0.04, 0.04, 0.52, mt, 0.008), -2.35, FE.y + 0.35 + i * 0.4, FE.z - 1.24); }
 // ---------- cast ----------
-const hero = person({ top: 0x667a3e, legs: 0x262b3c, hair: 0x170e0a, skin: '#8a5a3c' }); scene.add(hero); const HJ = hero.userData.J; const hb = blob(0.5, 0.5); scene.add(hb);
+const hero = person({ top: 0x667a3e, legs: 0x2c3450, hair: 0x170e0a, skin: '#8a5a3c', jacket: 0xd8d2c4 }); scene.add(hero); const HJ = hero.userData.J; const hb = blob(0.5, 0.5); scene.add(hb);
 { const pt = ol(new THREE.CapsuleGeometry(0.065, 0.26, 4, 10), toon(0x170e0a), 0.012); pt.position.set(0, 0.0, 0.25); pt.rotation.x = 0.55; HJ.head.add(pt); const band = ol(new THREE.TorusGeometry(0.06, 0.02, 6, 12), toon(0xe0563a), 0.006); band.position.set(0, 0.11, 0.21); band.rotation.x = 0.55 + PI / 2; HJ.head.add(band);
-  const bp = box(0.36, 0.42, 0.17, toon(0x9a3e2c), 0.012); bp.position.set(0, 0.36, 0.21); HJ.torso.add(bp); const flap = box(0.37, 0.12, 0.18, toon(0x7a2e20), 0.01); flap.position.set(0, 0.55, 0.215); HJ.torso.add(flap);
+  const bp = box(0.36, 0.42, 0.17, toon(0x7a4c38, { rim: 0.8 }), 0.012); bp.position.set(0, 0.36, 0.21); HJ.torso.add(bp); const flap = box(0.37, 0.12, 0.18, toon(0x5e3828, { rim: 0.8 }), 0.01); flap.position.set(0, 0.55, 0.215); HJ.torso.add(flap);
   const col = ol(new THREE.TorusGeometry(0.13, 0.045, 8, 16), toon(0x4e5e2e), 0.01); col.rotation.x = PI / 2; col.position.y = 0.66; HJ.torso.add(col); }
-const stranger = person({ top: 0xff7a1a, legs: 0x3a3d4c, hair: 0x9aa0a4, skin: '#e2b48c', hat: 0x2c3a4e }); scene.add(stranger); const SJ = stranger.userData.J;
-{ const bg = new THREE.SphereGeometry(0.17, 16, 10, 0, PI * 2, PI * 0.45, PI * 0.55); const beard = ol(bg, toon(0xb0b4b8), 0.01); beard.position.set(0, -0.02, -0.06); beard.scale.set(1.05, 1.0, 0.9); SJ.head.add(beard);
+const stranger = person({ jacket: 0x3a3d4c, top: 0xf0701c, legs: 0x3a3d4c, hair: 0x9aa0a4, skin: '#c98f68', hat: 0x2c3a4e, hairStyle: 'none' }); scene.add(stranger); const SJ = stranger.userData.J;
+{ const bg = new THREE.SphereGeometry(0.212, 28, 10, 0, PI * 2, PI * 0.71, PI * 0.29); bg.scale(0.95, 1.13, 0.98); const beard = ol(bg, toon(0x8a8f96), 0.008); beard.position.set(0, -0.012, -0.006); SJ.head.add(beard);
   for (const y of [0.18, 0.36]) { const st = box(0.44, 0.045, 0.03, toon(0xf6f2a8), 0.004); st.position.set(0, y, -0.158); SJ.torso.add(st); } }
-const flare = new THREE.Group(); { const st = ol(new THREE.CylinderGeometry(0.028, 0.028, 0.3, 10), toon(0xd4281c), 0.008); flare.add(st); const tip = glowSprite(0xff5a3a, 1.2); tip.position.y = 0.2; flare.add(tip); flare.userData.tip = tip; } SJ.handR.add(flare); flare.position.y = -0.05;
+const flare = new THREE.Group(); { const st = ol(new THREE.CylinderGeometry(0.028, 0.028, 0.3, 10), toon(0xd4281c), 0.008); flare.add(st); const tip = glowSprite(0xff5a3a, 0.8); tip.position.y = 0.2; flare.add(tip); flare.userData.tip = tip; } SJ.handR.add(flare); flare.position.y = -0.05;
 const flareL = new THREE.PointLight(0xff3a1e, 0, 16, 1.1); scene.add(flareL);
 const heroAt = (x, y, z, ry, mood, p = {}) => { hero.visible = hb.visible = true; hero.position.set(x, y, z); hero.rotation.set(0, ry, 0); hb.position.set(x, y + 0.016, z); if (hero.userData.m !== mood) { hero.userData.setMood(mood); hero.userData.m = mood; } hero.pose(p); };
 const strAt = (x, y, z, ry, mood, p = {}) => { stranger.visible = true; stranger.position.set(x, y, z); stranger.rotation.set(0, ry, 0); if (stranger.userData.m !== mood) { stranger.userData.setMood(mood); stranger.userData.m = mood; } stranger.pose(p); };
@@ -208,7 +216,15 @@ const CLIMB = t => { const s = Math.sin(t * 6); return { armL: 2.75 + s * 0.25, 
 const CRAWL = t => { const s = Math.sin(t * 5); return { lean: 1.3, armL: 1.3 + s * 0.3, armR: 1.3 - s * 0.3, elL: 0.1, elR: 0.1, legL: 0.15 - s * 0.2, legR: 0.15 + s * 0.2, knL: 1.55, knR: 1.55, y: -0.4, headX: -0.5 }; };
 const RIDE = (t, sw = 0) => ({ armL: 2.95, armR: 2.75, elL: 0.25, elR: 0.45, legL: 0.1 + sw, legR: -0.35 + sw, knR: 0.55, knL: 0.1, headX: 0.25 });
 
-// frame 0 and the last frame share one camera (the loop): offsets from the hero, (right, up, back)
+// hang by one hand from point H: the body swings from that hand
+const LAD = [36.52, 14.3, 8.0]; const hv = new THREE.Vector3(), hq = new THREE.Quaternion(), hX = new THREE.Vector3(1, 0, 0);
+function hangAt(H, yaw, swing, t, mood, p) { heroAt(0, 0, 0, yaw, mood, { armR: 3.0, elR: 0.05, headX: -0.85, lean: -0.04, spread: 0.12, ...p }); hb.visible = false; hq.setFromAxisAngle(hX.set(Math.cos(yaw), 0, -Math.sin(yaw)).applyAxisAngle(new THREE.Vector3(0, 1, 0), PI / 2), swing); hero.quaternion.premultiply(hq); hero.updateMatrixWorld(true); HJ.handR.localToWorld(hv.set(0, -0.09, 0)); hero.position.set(H[0] - hv.x, H[1] - hv.y, H[2] - hv.z); }
+function hangHorde(t, up) { zArea(-5.7, -2.3, -12, 12, 0, 60, 11, t * 1.6, { up: 0.6 }); zPile(-2.95, 1.1, -1, 0, 6.9 + up, t * 2.2, 22, 3.8); zPile(-6, 2.2, 1, 0, 6.2 + up, t * 2.2, 21, 3.2);
+  const y = 5.35 + up; clAt(0, -3.75, y + Math.abs(Math.sin(t * 5)) * 0.12, 1.25, face(-3.75, 1.25, FE.x, FE.z), REACH(t * 1.8, 0)); clAt(1, -2.95, y - 0.15 + Math.abs(Math.sin(t * 6 + 1)) * 0.12, 1.75, PI * 0.95, REACH(t * 1.8, 1)); clAt(2, -3.3, y - 0.1 + Math.abs(Math.sin(t * 5.5 + 2)) * 0.12, 0.3, face(-3.3, 0.3, FE.x, FE.z), REACH(t * 1.8, 2)); clAt(3, -4.35, y - 0.55, 0.55, face(-4.35, 0.55, FE.x, FE.z), REACH(t * 1.8, 3)); }
+// frame 0 and the last frame share one camera. offsets from the hand: (right, up, front)
+const HA = [0.62, 0.72, 1.15], HB = [0.5, 0.42, 0.95], HL = [0.2, -1.25, -0.1];
+const hangCam = (H, yaw) => o => { const f = [-Math.sin(yaw), -Math.cos(yaw)], r = [Math.cos(yaw), -Math.sin(yaw)]; return [H[0] + r[0] * o[0] + f[0] * o[2], H[1] + o[1], H[2] + r[1] * o[0] + f[1] * o[2]]; };
+// (old loop camera): offsets from the hero, (right, up, back)
 const J0 = [-5.6, 0.5]; const jumpY = p => 15 + 1.7 * Math.sin(PI * p);
 const OFF_A = [0.9, 5.2, 5.8], OFF_B = [2.6, 3.8, 4.0], OFF_L = [0.7, -12.3, -8.2], FOV0 = 58;
 // ---------- shots ----------
@@ -221,6 +237,15 @@ const S = {
     const up = 0.75 * Math.min(1, k * 1.6); clAt(0, -4.95, 7.15 + up, 5.6, PI + 0.25, REACH(t * 2.2, 0)); clAt(1, -3.1, 6.95 + up * 1.2, 5.9, PI - 0.3, REACH(t * 2.2, 1)); clAt(2, -4.05, 6.5 + up * 1.4, 5.2, PI, REACH(t * 2.2, 2));
     zPile(-6, 1.6, 1, 0, 8.9, t * 2.6, 21, 3.6); zPile(-2, 0.2, -1, 0, 8.4, t * 2.6, 22, 3.2);
     return { c: [[-4.0, 7.3, 9.2], [-4.0, 7.5, 8.7], [-4.0, 13.2, 0.5], 62] }; },
+  // frame 0: straight down on a hero with one hand left, everything below reaching for him
+  hang_top(t, u, k) { const slip = Math.max(0, 1 - u * 4), yank = u > 1.0 ? Math.exp(-(u - 1.0) * 5) * Math.sin((u - 1.0) * 26) : 0, H = [FE.x - 0.06, FE.y + 0.05, FE.z]; hangAt(H, PI, Math.sin(u * 4.2 + 0.7) * 0.13 + yank * 0.1, t, 'shocked', { armL: 2.2 + slip * 0.6 + Math.sin(t * 9) * 0.25, elL: 0.45, legL: 0.6 + Math.sin(t * 8) * 0.45, knL: 0.9, legR: 0.1 - Math.sin(t * 8) * 0.45, knR: 0.8 });
+    hangHorde(t, 0.35 * Math.min(1, u * 0.8)); const c = hangCam(H, PI); return { c: [c(HA), c(HB), c(HL), 58], dof: 0.6, rim: 0.9, hh: 2.2, roll: -0.06, lamp: 0.8, amb: 1.45, capY: 1330, capOnly: 9 }; },
+  // from under his boots: hands fill the bottom of the frame
+  hang_feet(t, u, k) { hangAt([FE.x - 0.06, FE.y + 0.05, FE.z], PI, Math.sin(t * 4.2) * 0.1, t, 'scared', { headX: 0.6, armL: 2.4 + Math.sin(t * 9) * 0.2, elL: 0.5, legL: 1.0 + Math.sin(t * 9) * 0.35, knL: 1.4, legR: 0.35 - Math.sin(t * 9) * 0.35, knR: 1.1 });
+    hangHorde(t, 0.45 + 0.25 * k); return { c: [[-4.9, 6.75, 3.5], [-4.7, 6.95, 3.1], [FE.x - 0.15, 8.55, FE.z], 54], hh: 2.4, roll: 0.08, focus: 2.6, lamp: 0.6, noCap: 1 }; },
+  // from the landing: he drags himself over the edge, the street right behind him
+  hang_pull(t, u, k) { const e = 1 - (1 - k) ** 2; heroAt(FE.x - 0.14 + 0.1 * e, lerp(7.65, 8.45, e), FE.z, -PI / 2, 'determined', { armL: lerp(2.9, 1.55, e), armR: lerp(2.7, 1.5, e), elL: lerp(0.2, 1.1, e), elR: lerp(0.3, 1.15, e), lean: 0.1 + 0.25 * e, legL: 0.9, knL: 1.4, legR: 0.1 + e * 0.5, knR: 0.9, headX: -0.35 }); hb.visible = false; hangHorde(t, 0.3);
+    return { c: [[-2.35, 11.0, 3.5], [-2.45, 10.9, 3.2], [FE.x + 0.1, 9.6, FE.z], 50], hh: 1.6, roll: -0.05, lamp: 0.6 }; },
   land(t, u, k) { const c = Math.min(1, k * 1.4); heroAt(-0.9, 15, 0.6, face(-0.9, 0.6, 1.4, 2.9), 'shocked', { legL: 1.1 * (1 - c) + 0.15, knL: 1.5 * (1 - c) + 0.2, legR: 0.9 * (1 - c), knR: 1.4 * (1 - c) + 0.1, lean: 0.5 * (1 - c) + 0.05, y: -0.42 * (1 - c), armL: 0.7, elL: 0.9, armR: 0.5, elR: 1.0, headY: -0.5 * c });
     zArea(-5.7, -2.3, -14, 14, 0, 46, 11, t, { up: 0.45 }); zPile(-6, 2.5, 1, 0, 8.4, t, 21, 3.4);
     return { c: [[1.8, 16.2, 3.5], [1.5, 16.15, 3.0], [-1.5, 16.5, 0.1], 46] }; },
@@ -234,21 +259,22 @@ const S = {
     return { c: [[-2.4, 9.6, 6.8], [-2.6, 9.5, 6.3], [-5.8, 8.2, 2.9], 40] }; },
   flare(t, u, k) { const lit = u > 0.28; strAt(-3, 18, -22.4, PI, 'determined', { armR: 2.4, elR: 0.6, armL: 0.6, elL: 1.4, headY: 0.1 }); return { c: [[-2.1, 19.9, -19.2], [-2.3, 19.85, -19.7], [-2.95, 19.75, -22.4], 40], flare: lit ? clamp((u - 0.28) * 6) : 0, burst: lit && u < 0.5 }; },
   point(t, u, k) { strAt(-3, 18, -22.4, -1.86, 'determined', { armR: 1.75, elR: 0.05, armL: 0.5, elL: 1.2, headY: 0.05 }); zArea(-14, 30, -21.5, 14, 0, 90, 41, t, { up: 0.2 });
-    return { c: [[-5.4, 20.6, -25.4], [-5.2, 20.5, -25.1], [52, 30, -7], 40], flare: 1 }; },
-  hospital(t, u, k) { return { c: [[8, 24, 12], [8.6, 24.4, 11.2], [52, 33, -7], 22], flare: 1 }; },
-  stranger_shout(t, u, k) { strAt(-3, 18, -22.4, PI - 0.4, 'shocked', { armR: 1.9, elR: 0.1, armL: 1.6 + Math.sin(t * 8) * 0.2, elL: 1.5, lean: 0.15 }); zArea(-14, 8, -21.5, -8.5, 0, 60, 31, t, { up: 0.3 });
-    return { c: [[-1.6, 19.0, -14.5], [-1.8, 19.1, -15.4], [-3.0, 21.0, -22.4], 30], flare: 1 }; },
-  run_roof(t, u, k) { const x = lerp(-1.2, 3.6, k); heroAt(x, 15, 2.2, -PI / 2, 'determined', runPose(t, 12, 0.95)); return { c: [[-0.8, 16.2, 9.0], [2.4, 16.2, 8.8], [1.4, 16.0, 2.2], 46] }; },
-  gap_jump(t, u, k) { const p = 0.15 + 0.7 * k; heroAt(lerp(-1.4, -6.6, k), 15 + 1.8 * Math.sin(PI * p), -3, PI / 2, 'determined', JUMP); return { c: [[-4.0, 12.4, 6.5], [-4.0, 12.9, 5.6], [-4.0, 17.2, -3], 52] }; },
-  edge(t, u, k) { heroAt(4.55, 15, -1, -PI / 2, 'shocked', { armL: 0.9 + Math.sin(t * 6) * 0.15, armR: 0.9 - Math.sin(t * 6) * 0.15, elL: 0.2, elR: 0.2, lean: -0.08, headX: 0.35 }); zArea(5.5, 30.5, -24, 14, 0, 160, 51, t, { up: 0.35, look: [5, -1] }); zPile(5, -1, 1, 0, 6.5 + Math.sin(t) * 0.3, t, 52, 3);
-    return { c: [[1.2, 17.4, 3.2], [1.6, 17.1, 2.6], [10.5, 12.0, -8], 52] }; },
+    return { c: [[-5.5, 19.95, -23.35], [-5.3, 19.95, -23.3], [10, 21.0, -20.1], 46], flare: 1, focus: 12 }; },
+  hospital(t, u, k) { zArea(5.5, 30.5, -20, 10, 0, 160, 51, t, { up: 0.3 }); return { c: [[12, 17.5, 5], [13.5, 18.4, 4], [45, 24.6, -6], 46], flare: 0, dof: 0 }; },
+  stranger_shout(t, u, k) { strAt(-3, 18, -22.4, PI - 0.4, 'shocked', { armR: 1.9, elR: 0.1, armL: 2.0 + Math.sin(t * 8) * 0.2, elL: 1.7, lean: 0.15 }); zArea(-14, 8, -21.5, -8.5, 0, 60, 31, t, { up: 0.3 });
+    return { c: [[-1.9, 18.9, -17.2], [-2.0, 19.0, -17.8], [-2.9, 19.75, -22.4], 36], flare: 0.8 }; },
+  run_roof(t, u, k) { const x = lerp(-1.2, 3.9, k); heroAt(x, 15, 2.2, -PI / 2, 'determined', runPose(t, 13, 1.05)); return { c: [[x + 2.9, 15.55, 5.4], [x + 2.5, 15.6, 5.0], [x + 0.1, 16.05, 2.2], 48], hh: 3, roll: 0.05 }; },
+  gap_jump(t, u, k) { const p = 0.15 + 0.7 * k; heroAt(lerp(-1.4, -6.6, k), 15 + 1.8 * Math.sin(PI * p), -3, PI / 2, 'determined', JUMP); zArea(-5.7, -2.3, -12, 12, 0, 60, 11, t * 1.6, { up: 0.6 });
+    return { c: [[-4.3, 13.6, 1.7], [-4.5, 14.0, 1.4], [-4.0, 17.0, -3], 56], hh: 2, roll: 0.06 }; },
+  edge(t, u, k) { heroAt(4.6, 15, -1, -PI / 2, 'shocked', { armL: 0.9 + Math.sin(t * 6) * 0.25, armR: 0.9 - Math.sin(t * 6) * 0.25, elL: 0.3, elR: 0.3, lean: 0.12 - 0.2 * k, headX: 0.45, legL: 0.3, knL: 0.3 }); zArea(5.5, 30.5, -24, 14, 0, 180, 51, t, { up: 0.5, look: [5, -1] }); zPile(5, -1, 1, 0, 6.5 + Math.sin(t) * 0.3, t, 52, 3);
+    return { c: [[2.3, 18.7, 1.0], [2.7, 18.3, 0.6], [9.2, 8.5, -4.6], 58], hh: 2, dof: 0.5, noCap: 1 }; },
   way_crane(t, u, k) { heroAt(1.2, 15, -1.2, PI - 0.3, 'calm', { headX: -0.6 }); return { c: [[-0.4, 15.6, 2.6], [-0.1, 15.7, 2.0], [7, 26, -5], 56], badge: '1. CRANE' }; },
   way_bridge(t, u, k) { zArea(Bo[0] + 14, Bo[0] + 40, -20, 20, 9, 40, 61, t); return { set: 'b', c: [[Bo[0] + 1, 14.5, 25], [Bo[0] + 2, 15, 23], [Bo[0] + 5, 16, 0], 46], badge: '2. SKYBRIDGE' }; },
   way_garage(t, u, k) { zArea(G[0] - 14, G[0] + 34, G[2] - 18, G[2] - 9, 0, 60, 62, t); zArea(G[0] - 14, G[0] + 34, G[2] + 9, G[2] + 18, 0, 60, 63, t); return { set: 'g', c: [[G[0] - 9, 21, G[2] + 27], [G[0] - 8, 20.2, G[2] + 25], [G[0] + 10, 5, G[2]], 46], badge: '3. GARAGE' }; },
   pick_a(t, u, k, sh) { heroAt(4.55, 15, -1, -PI / 2, 'scared', { armL: 0.3, armR: 0.3, headY: Math.sin(t * 2) * 0.4 }); zArea(5.5, 30.5, -24, 14, 0, 160, 51, t, { up: 0.35, look: [5, -1] }); return { c: [[1.5, 17.6, 2.4], [1.7, 17.4, 2.0], [13, 6, -4], 52], pick: k * 0.5, dim: 1 }; },
   pick_b(t, u, k) { heroAt(4.55, 15, -1, -PI / 2, 'scared', { armL: 0.3, armR: 0.3, headY: Math.sin(t * 2) * 0.4 }); zArea(5.5, 30.5, -24, 14, 0, 160, 51, t, { up: 0.35, look: [5, -1] }); return { c: [[8, 30, 6], [8.5, 29.5, 5], [12, 6, -5], 50], pick: 0.5 + k * 0.5, dim: 1 }; },
   garage_wide(t, u, k) { heroAt(G[0] + lerp(1.5, 4, k), 12.18, G[2] - 1.5, -PI / 2, 'calm', runPose(t, 6, 0.35)); gHorde(t, 0.3); return { set: 'g', c: [[G[0] - 9, 21.5, G[2] - 15], [G[0] - 8, 21, G[2] - 13.5], [G[0] + 9, 11, G[2] + 1], 44] }; },
-  garage_walk(t, u, k) { heroAt(G[0] + lerp(4.6, 6.2, k), 12.18, G[2] - 1.2, -PI / 2 + 0.5, 'happy', runPose(t, 6, 0.3)); gHorde(t, 0.6); return { set: 'g', c: [[G[0] + 9.3, 13.9, G[2] - 3.4], [G[0] + 8.9, 13.85, G[2] - 3.1], [G[0] + 5.4, 13.5, G[2] - 1.2], 42] }; },
+  garage_walk(t, u, k) { heroAt(G[0] + lerp(4.4, 6.4, k), 12.18, G[2] - 1.2, -PI / 2 + 0.35, 'happy', { ...runPose(t, 6.5, 0.42), headY: -0.25 }); gHorde(t, 0.6); return { set: 'g', c: [[G[0] + 9.3, 12.95, G[2] - 2.2], [G[0] + 9.0, 13.0, G[2] - 2.0], [G[0] + 5.5, 13.4, G[2] - 1.15], 44] }; },
   ramp(t, u, k) { gHorde(t, 1); return { set: 'g', c: [[G[0] + 10, 6.5, G[2] + 23], [G[0] + 10, 7.5, G[2] + 20], [G[0] + 10, 6.4, G[2] + 4], 50] }; },
   ramp_up(t, u, k) { heroAt(G[0] + 7, 12.18, G[2] - 0.6, -PI / 2 - 0.5 + k * 0.3, 'scared', { headY: 0.2, armL: 0.3, armR: 0.3 }); gHorde(t, 1.3); zArea(G[0] + 13, G[0] + 20, G[2] + 1, G[2] + 7.5, 12.18, 16, 64, t, { look: [G[0] + 7, G[2] - 0.6] });
     return { set: 'g', c: [[G[0] + 3.4, 13.8, G[2] - 3.0], [G[0] + 3.9, 13.7, G[2] - 2.7], [G[0] + 14, 12.6, G[2] + 3], 46] }; },
@@ -257,10 +283,10 @@ const S = {
     return { set: 'g', c: [[G[0] + 5.0, 13.6, G[2] - 0.75], [G[0] + 5.35, 13.6, G[2] - 0.7], [G[0] + 7.2, 13.75, G[2] - 0.5], 44], black: k > 0.62 }; },
   bridge_out(t, u, k) { heroAt(Bo[0] + lerp(-2.5, 0.5, k), 15.15, 0, -PI / 2, 'calm', runPose(t, 6, 0.3)); bHorde(t); return { set: 'b', c: [[Bo[0] + 2, 15.2, 17], [Bo[0] + 2.6, 15.6, 15.5], [Bo[0] + 4, 16.4, 0], 46], blt: 1 }; },
   bridge_walk(t, u, k) { heroAt(Bo[0] + lerp(1, 3, k), 15.15, 0, -PI / 2, 'calm', runPose(t, 6, 0.3)); return { set: 'b', c: [[Bo[0] + 8.2, 16.75, 0.7], [Bo[0] + 7.6, 16.7, 0.6], [Bo[0] + 2, 16.2, 0], 46], blt: 1 }; },
-  bridge_in(t, u, k) { heroAt(Bo[0] + lerp(4, 4.4, k), 15.15, 0, face(4.2, 0, 6.6, 0.7), 'happy', { ...runPose(t, 6, 0.2) }); return { set: 'b', c: [[Bo[0] + 6.8, 16.8, 0.75], [Bo[0] + 6.6, 16.8, 0.7], [Bo[0] + 4.3, 16.75, 0], 36], blt: 1 }; },
+  bridge_in(t, u, k) { heroAt(Bo[0] + lerp(4, 4.4, k), 15.15, 0, face(4.2, 0, 6.6, 0.7) + 0.4, 'happy', { ...runPose(t, 6, 0.25), headY: -0.4 + k * 0.15, armR: 0.55, elR: 2.1, headZ: 0.05 }); return { set: 'b', c: [[Bo[0] + 6.8, 16.55, 0.75], [Bo[0] + 6.6, 16.6, 0.7], [Bo[0] + 4.3, 16.65, 0], 40], blt: 1 }; },
   hill_reveal(t, u, k) { heroAt(Bo[0] + 6, 15.15, 0, -PI / 2, 'calm', runPose(t, 6, 0.3)); bHorde(t); return { set: 'b', c: [[Bo[0] + 6, 22, 29], [Bo[0] + 6, 10, 31], [Bo[0] + 11, 10, 0], 50], blt: 1 }; },
   hill_wide(t, u, k) { heroAt(Bo[0] + 7, 15.15, 0, -PI / 2, 'calm', runPose(t, 6, 0.3)); bHorde(t); return { set: 'b', c: [[Bo[0] + 5, 12, 46], [Bo[0] + 5, 12.4, 43], [Bo[0] + 5, 12, 0], 50], blt: 1 }; },
-  bridge_end(t, u, k) { heroAt(Bo[0] + lerp(12.8, 13.6, k), 15.15, 0.1, -PI / 2, 'scared', { ...runPose(t, 5, 0.2), headY: -0.2 }); bLobby(t, 0); return { set: 'b', c: [[Bo[0] + 10.8, 16.6, 0.9], [Bo[0] + 11.4, 16.65, 0.8], [Bo[0] + 15, 16.8, 0], 46], blt: 1 }; },
+  bridge_end(t, u, k) { heroAt(Bo[0] + lerp(12.8, 13.6, k), 15.15, 0.1, -PI / 2, 'scared', { ...runPose(t, 5, 0.2), headY: -0.2 }); bLobby(t, 0); return { set: 'b', c: [[Bo[0] + 10.6, 16.35, 0.95], [Bo[0] + 11.2, 16.4, 0.85], [Bo[0] + 15, 16.95, 0], 50], blt: 1, noCap: 1 }; },
   bridge_glass(t, u, k) { bLobby(t, 0, 1); return { set: 'b', c: [[Bo[0] + 12.9, 16.6, -0.55], [Bo[0] + 13.2, 16.6, -0.5], [Bo[0] + 15.4, 16.75, 0.1], 40], blt: 1 }; },
   bridge_done(t, u, k) { heroAt(Bo[0] + 13.3, 15.15, 0, -PI / 2, 'shocked', { armL: 0.5, elL: 1.6, armR: 0.5, elR: 1.6, y: breath(t) }); bLobby(t, Math.min(1, k * 2.2), 2);
     return { set: 'b', c: [[Bo[0] + 17.0, 17.0, 0.35], [Bo[0] + 16.7, 17.0, 0.3], [Bo[0] + 13.3, 16.55, 0], 44], blt: 1, black: k > 0.62 }; },
@@ -273,34 +299,32 @@ const S = {
     return { c: [[13.0, 31.2, CR[2] + 0.9], [13.1, 31.0, CR[2] + 0.8], [15.2, 0, CR[2] - 1.5], 56] }; },
   hook_grab(t, u, k) { const y = lerp(24.6, 24.32, k); setHook(HOOKX, y - 0.72, CR[2], Math.sin(t * 2) * 0.05); heroAt(HOOKX, y, CR[2] + 0.05, -0.4, 'determined', RIDE(t)); zArea(24, 30.5, -14, 4, 0, 60, 55, t, { up: 0.5 });
     return { c: [[25.0, 24.6, 1.6], [25.4, 24.7, 1.2], [HOOKX, 24.9, CR[2]], 46] }; },
-  hook_ride(t, u, k) { const hy = lerp(23.6, 18.6, k); setHook(HOOKX, hy, CR[2], Math.sin(t * 1.3) * 0.04); heroAt(HOOKX, hy + 0.72, CR[2] + 0.05, -0.4, 'scared', RIDE(t)); zArea(18, 30.5, -16, 8, 0, 110, 56, t, { up: 0.5 }); zPile(31, -5, -1, 0, 9.4, t, 57, 5);
-    return { c: [[21.5, 21.5, 10], [22, 19.8, 9.2], [31, 15, -5], 50] }; },
+  hook_ride(t, u, k) { const hy = lerp(22.0, 18.6, k); setHook(HOOKX, hy, CR[2], Math.sin(t * 1.3) * 0.04); heroAt(HOOKX, hy + 0.72, CR[2] + 0.05, -0.4, 'scared', RIDE(t)); zArea(18, 30.5, -16, 8, 0, 110, 56, t, { up: 0.5 }); zPile(31, -5, -1, 0, 9.4, t, 57, 5);
+    return { c: [[HOOKX - 2.6, hy + 4.4, CR[2] - 4.6], [HOOKX - 2.4, hy + 4.0, CR[2] - 4.2], [HOOKX + 0.4, hy - 0.2, CR[2]], 54], hh: 2, dof: 0.5 }; },
   hook_floor(t, u, k) { const hy = lerp(17.6, 11.7, k); setHook(HOOKX, hy, CR[2]); heroAt(HOOKX, hy + 0.72, CR[2] + 0.05, -0.9, 'scared', RIDE(t)); zPile(31, -5, -1, 0, 9.6, t, 57, 5); zArea(18, 30.5, -16, 8, 0, 90, 56, t, { up: 0.5 });
     return { c: [[25.8, hy + 2.4, 0.8], [25.9, hy + 1.9, 0.6], [HOOKX + 0.6, hy + 0.9, CR[2]], 46], count: 6 - Math.min(2, Math.floor(k * 3)) }; },
   hook_hands(t, u, k) { setHook(HOOKX, 11.7, CR[2]); heroAt(HOOKX, 12.42, CR[2] + 0.05, -0.9, 'scared', RIDE(t, Math.sin(t * 2) * 0.1)); zPile(31, -5, -1, 0, 9.8, t, 57, 5); zArea(24, 30.8, -12, 2, 0, 70, 58, t, { up: 0.7 });
     clAt(0, 30.2, 8.1, -5.4, PI / 2 + 0.4, REACH(t, 0)); clAt(1, 30.3, 7.8, -4.2, PI / 2 + 0.2, REACH(t, 1));
     return { c: [[29.0, 15.2, -3.6], [29.05, 15.0, -3.75], [30.0, 7.5, -5.6], 52] }; },
-  hands_boots(t, u, k) { setHook(HOOKX, 11.7, CR[2]); heroAt(HOOKX, 12.42, CR[2] + 0.05, -0.9, 'scared', RIDE(t, Math.sin(t * 2) * 0.15)); zPile(31, -5, -1, 0, 9.8, t, 57, 5);
-    clAt(0, 30.15, 8.7, -5.3, PI / 2 + 0.5, { ...REACH(t, 0), armL: 2.9, armR: 2.7 }); clAt(1, 30.2, 8.4, -4.3, PI / 2 + 0.3, REACH(t, 1)); clAt(2, 30.1, 8.1, -6.2, PI / 2 + 0.6, REACH(t, 2));
-    return { c: [[26.4, 11.4, -9.6], [26.7, 11.4, -9.2], [30.0, 11.3, -4.9], 48] }; },
+  hands_boots(t, u, k) { setHook(HOOKX, 11.7, CR[2]); heroAt(HOOKX, 12.42, CR[2] + 0.05, -0.9, 'scared', { ...RIDE(t, Math.sin(t * 2) * 0.15), headX: 0.6 }); zPile(31, -5, -1, 0, 9.8, t, 57, 5); const y = 8.75; clAt(0, HOOKX - 0.5, y + Math.abs(Math.sin(t * 5)) * 0.15, CR[2] + 0.5, face(HOOKX - 0.5, CR[2] + 0.5, HOOKX, CR[2]), REACH(t * 1.6, 0)); clAt(1, HOOKX + 0.55, y - 0.2 + Math.abs(Math.sin(t * 6 + 1)) * 0.15, CR[2] + 0.35, face(HOOKX + 0.55, CR[2] + 0.35, HOOKX, CR[2]), REACH(t * 1.6, 1)); clAt(2, HOOKX + 0.1, y - 0.35, CR[2] - 0.7, PI, REACH(t * 1.6, 2));
+    return { c: [[HOOKX - 1.9, 9.9, CR[2] - 3.3], [HOOKX - 1.75, 10.1, CR[2] - 3.0], [HOOKX, 12.55, CR[2]], 58], hh: 2.4, roll: -0.07, focus: 2.8 }; },
   swing(t, u, k) { const a = Math.sin(k * PI * 1.1) * 0.45, L = 15.3, hx = HOOKX + Math.sin(a) * L * 0.18, hy = 11.7 + (1 - Math.cos(a)) * 1.5; setHook(hx, hy, CR[2], -a * 0.6); heroAt(hx, hy + 0.72, CR[2] + 0.05, -PI / 2 + 0.3, 'determined', { ...RIDE(t), legL: 0.6 * a, legR: 0.6 * a - 0.3 }); zPile(31, -5, -1, 0, 9.8, t, 57, 5); zArea(18, 30.5, -16, 8, 0, 100, 56, t, { up: 0.5 });
-    return { c: [[29.2, 13.2, 9.5], [29.6, 13.2, 8.6], [31, 12.6, -5], 46] }; },
-  letgo(t, u, k) { setHook(HOOKX + 1.3, 12.0, CR[2], 0.3 - k * 0.6); const x = lerp(HOOKX + 1.4, 33.2, k), y = 12.9 + Math.sin(PI * k) * 0.7 - k * 0.7; heroAt(x, y, CR[2], -PI / 2, 'determined', { ...JUMP, armL: 1.6, armR: 1.4, elR: 0.3 }); zPile(31, -5, -1, 0, 9.8, t, 57, 5);
-    return { c: [[35.2, 13.2, -1.0], [34.9, 13.25, -1.4], [31.8, 12.9, -5], 46] }; },
+    return { c: [[HOOKX - 0.6, 13.0, CR[2] + 6.0], [HOOKX + 0.6, 13.1, CR[2] + 5.4], [HOOKX + 0.9, 12.9, CR[2]], 50], hh: 2.5, roll: 0.08 }; },
+  letgo(t, u, k) { setHook(HOOKX + 1.3, 12.0, CR[2], 0.3 - k * 0.6); const x = lerp(HOOKX + 1.4, 33.2, k), y = 12.9 + Math.sin(PI * k) * 0.7 - k * 0.7; heroAt(x, y, CR[2], -PI / 2, 'determined', { ...JUMP, armL: 1.6, armR: 1.4, elR: 0.3 }); zPile(31, -5, -1, 0, 9.8, t, 57, 5); zArea(18, 30.5, -16, 8, 0, 100, 56, t, { up: 0.5 });
+    return { c: [[34.6, 12.55, CR[2] + 2.2], [34.9, 12.6, CR[2] + 1.9], [31.4, 13.75, CR[2]], 56], hh: 3, roll: -0.08 }; },
   land_hosp(t, u, k) { const c = Math.min(1, k * 1.3); setHook(HOOKX + 0.3, 12.0, CR[2], Math.sin(t * 2) * 0.2); heroAt(33.6, 12, CR[2], face(33.6, -5, 36.1, -2.2), 'determined', { legL: 1.2 * (1 - c) + 0.2, knL: 1.6 * (1 - c) + 0.2, legR: 1.0 * (1 - c), knR: 1.5 * (1 - c) + 0.1, lean: 0.55 * (1 - c), y: -0.45 * (1 - c), armL: 0.8, elL: 0.8, armR: 0.4, elR: 0.6 });
     return { c: [[37.0, 13.3, -1.4], [36.7, 13.3, -1.7], [33.6, 13.2, -5], 46], dawn: 0.05 }; },
-  hosp_face(t, u, k) { heroAt(33.6, 12, CR[2], face(33.6, -5, 35.15, -3.5), 'happy', { y: breath(t), armL: 0.2, armR: 0.2, headX: -0.05 }); return { c: [[35.2, 13.5, -3.4], [35.1, 13.5, -3.55], [33.6, 13.6, -5], 38], dawn: 0.12 }; },
+  hosp_face(t, u, k) { heroAt(33.6, 12, CR[2], face(33.6, -5, 35.15, -3.5) + 0.35, 'happy', { y: breath(t) * 2 - 0.05, armL: 0.55, elL: 0.5, armR: 0.75, elR: 1.9, lean: 0.22, headX: 0.12 - 0.3 * k, headY: -0.3 }); return { c: [[35.3, 13.3, -3.3], [35.15, 13.35, -3.5], [33.6, 13.4, -5], 42], dawn: 0.12 }; },
   dawn(t, u, k) { heroAt(33.6, 12, CR[2], -PI / 2 - 0.2, 'calm', { y: breath(t) }); zArea(18, 30.5, -20, 10, 0, 140, 56, t, { up: 0.3 }); zArea(31, 60, 3.5, 14, 0, 80, 59, t, { up: 0.3 }); zPile(31, -5, -1, 0, 9.6, t, 57, 5);
     return { c: [[15.5, 19.5, 13.5], [17, 20, 12], [38, 13, -6], 50], dawn: lerp(0.25, 0.85, k) }; },
   chopper(t, u, k) { heroAt(33.6, 12, CR[2], -PI / 2 - 0.2, 'shocked', { headX: -0.4, y: breath(t) }); heliAt(lerp(66, 44, k), lerp(25, 20, k), lerp(16, 8, k), t, 0.12); return { c: [[32.4, 13.0, -9.0], [32.8, 13.1, -8.7], [44, 19, 6], 52], dawn: 0.88, spot: 1 }; },
-  dawn_face(t, u, k) { heroAt(33.6, 12, CR[2], face(33.6, -5, 35.25, -3.4) + 0.2, 'happy', { y: breath(t), headX: -0.15, armR: 0.3 }); heliAt(39, 19, 6.5, t, 0); return { c: [[35.3, 13.5, -3.3], [35.2, 13.5, -3.45], [33.6, 13.6, -5], 38], dawn: 1 }; },
+  dawn_face(t, u, k) { heroAt(33.6, 12, CR[2], face(33.6, -5, 35.25, -3.4) + 0.4, 'happy', { y: breath(t), headX: -0.3, headY: -0.3, armR: 2.55, elR: 0.9 + Math.sin(t * 7) * 0.25, armL: 0.2 }); heliAt(39, 19, 6.5, t, 0); return { c: [[35.5, 13.1, -3.1], [35.35, 13.15, -3.25], [33.6, 13.65, -5], 46], dawn: 1 }; },
   jump_end(t, u, k) { const z = lerp(-3.5, 1.2, k); heroAt(36, 12, z, PI, 'determined', runPose(t, 13, 0.95)); heliAt(36.4, 19.4, 7.6, t, 0); zArea(30, 46, 3.5, 14, 0, 70, 59, t, { up: 0.6 });
     return { c: [[35.4, 13.9, -7.4], [35.5, 13.8, -6.2], [36.2, 13, 5], 50], dawn: 1 }; },
-  heli_wide(t, u, k) { heroAt(36, 12, lerp(1.2, 1.55, k), PI, 'determined', { ...runPose(t, 13, 0.6), lean: 0.3 }); heliAt(36.4, 19.4, 7.6, t, 0); zArea(26, 48, 3.5, 16, 0, 110, 59, t, { up: 0.6, look: [36, 6] });
-    return { c: [[24, 9.5, 16], [25, 10, 14.8], [36, 14, 3], 50], dawn: 1 }; },
-  loop(t, u, k) { const p = 0.3 * k, zz = lerp(1.6, 1.6 + 4.4 * 0.3, k), E = [36, 12 + 1.7 * Math.sin(PI * 0.3), 1.6 + 4.4 * 0.3]; heroAt(36, 12 + 1.7 * Math.sin(PI * p), zz, PI, 'determined', k < 0.25 ? { ...runPose(t, 13, 0.8), lean: 0.35 } : JUMP);
-    heliAt(36.4, 19.4, 7.6, t, 0); zArea(31, 46, 4, 14, 0, 60, 59, t, { up: 0.6 }); zPile(36.4, 2, 0, 1, 8.3 + k * 0.5, t, 66, 3.6); zArea(31, 46, 2.4, 6, 0, 50, 68, t, { up: 0.75 });
-    const m = o => [E[0] - o[2], E[1] + o[1], E[2] + o[0]]; return { c: [m([1.6, 6.2, 7.0]), m(OFF_A), m(OFF_L), FOV0], dawn: 1 }; },
+  heli_wide(t, u, k) { const p = clamp((k - 0.3) / 0.7); heroAt(36.2, 12 + Math.sin(PI * 0.55 * p) * 1.3, lerp(1.0, 6.6, k), PI, 'determined', p > 0 ? { ...JUMP, armL: 2.7, armR: 2.5, elL: 0.2, elR: 0.2 } : runPose(t, 13, 1)); hb.visible = p <= 0; heliAt(36.4, 19.4, 7.6, t, 0.05); zArea(26, 48, 3.5, 16, 0, 110, 59, t, { up: 0.6, look: [36, 6] });
+    return { c: [[29.6, 11.6, 6.4], [30.0, 11.7, 6.9], [36.2, 14.6, 5.2], 60], dawn: 1, hh: 2.5, roll: 0.05 }; },
+  loop(t, u, k) { const H = [LAD[0] - 0.05, LAD[1], LAD[2] + 0.02]; hangAt(H, PI, Math.sin((k - 1) * 3 + 0.7) * 0.13, t, 'shocked', { armL: lerp(0.8, 2.8, k), elL: 0.45, legL: 0.6 + Math.sin(t * 8) * 0.45, knL: 0.9, legR: 0.1, knR: 0.8 }); heliAt(36.4, 21.0, 7.6, t, 0);
+    zPile(36.4, 2, 0, 1, 9.0, t, 66, 5); zArea(31, 46, 2.4, 16, 0, 150, 68, t * 1.6, { up: 0.75 }); const c = hangCam(H, PI); return { c: [c([HA[0] + 0.5, HA[1] + 0.9, HA[2] + 0.7]), c(HA), c(HL), 58], dawn: 1, hh: 1, roll: -0.06, dof: 0.6 }; },
 };
 // the garage: crowds on the streets and on every ramp, all walking up
 function gHorde(t, prog) { zArea(G[0] - 14, G[0] + 34, G[2] - 18, G[2] - 9, 0, 70, 62, t, { look: [G[0] + 10, G[2]] }); zArea(G[0] - 14, G[0] + 34, G[2] + 9, G[2] + 20, 0, 70, 63, t, { look: [G[0] + 4, G[2] + 5] });
@@ -313,22 +337,26 @@ function bLobby(t, open, close) { setDoors(open); zArea(Bo[0] + 16.4, Bo[0] + 17
 function heliAt(x, y, z, t, tilt) { heli.visible = true; heli.position.set(x, y, z); heli.rotation.set(0, z > 0 ? PI / 2 + 0.3 : 0.25, tilt); rotor.rotation.y = t * 31; heli.userData.lad.visible = z > 0; }
 
 const v2 = new THREE.Vector3(), cN = new THREE.Color();
+const post = makePost(renderer), shade = shadowRig(scene, moon, moon.position.toArray());
+const lineK = t => { const l = lineAt(t); return clamp((t - l.t0) / Math.max(0.1, l.dur)); };
 export function renderFrame(t) {
+  LOOK.t = t;
   const sh = SHOTS.find(s => t >= s.t0 && t < s.t1) || SHOTS[SHOTS.length - 1]; const u = t - sh.t0, k = Math.min(1, u / Math.max(0.01, sh.t1 - sh.t0));
   zn = 0; hero.visible = hb.visible = false; stranger.visible = false; heli.visible = false; CL.forEach(c => c.visible = false); setHook(HOOKX, 24.2, CR[2]); setDoors(0); slew.rotation.y = Math.sin(t * 0.35) * 0.035;
   const d = S[sh.name](t, u, k, sh);
   for (const m of [zBody, zOut, zEye]) { m.count = zn; m.instanceMatrix.needsUpdate = true; }
-  const LP = LAMPS[d.set || 'm']; lamps.forEach((l, i) => { l.position.set(...LP[i]); l.intensity = 20; });
+  const LP = LAMPS[d.set || 'm']; lamps.forEach((l, i) => { l.position.set(...LP[i]); l.intensity = 8 * (d.lamp ?? 1); });
   const dw = d.dawn || 0; skyD.material.opacity = dw; stars.material.opacity = 1 - dw; moonD.material.opacity = 1 - dw * 0.9;
-  hemi.color.copy(HEMI_N).lerp(HEMI_D, dw); hemi.intensity = 1.25 + dw * 0.5; moon.intensity = 1.5 * (1 - dw) + 0.2; sun.intensity = dw * 2.6; scene.fog.color.copy(FOGN).lerp(FOGD, dw); WALLM.forEach(m => m.emissiveIntensity = 1 - dw * 0.7); lamps.forEach(l => l.intensity *= 1 - dw * 0.6);
+  hemi.color.copy(HEMI_N).lerp(HEMI_D, dw); hemi.intensity = (0.95 + dw * 0.55) * (d.amb ?? 1); moon.intensity = lerp(2.3, 2.7, dw); moon.color.copy(MOONC).lerp(SUNC, dw); sun.intensity = 0; scene.fog.color.copy(FOGN).lerp(FOGD, dw); WALLM.forEach(m => m.emissiveIntensity = 1 - dw * 0.7); lamps.forEach(l => l.intensity *= 1 - dw * 0.6);
   beacon.visible = beaconG.visible = Math.sin(t * 6) > -0.2; bridge.userData.lt.intensity = d.blt ? 3 : 0;
   const fl = d.flare ?? 0; flare.visible = stranger.visible; flare.userData.tip.visible = fl > 0; flare.userData.tip.scale.setScalar((0.6 + fl * 0.9) * (d.burst ? 1.6 : 1) * (1 + Math.sin(t * 40) * 0.08));
-  if (stranger.visible && fl > 0) { scene.updateMatrixWorld(); flare.userData.tip.getWorldPosition(v2); flareL.position.copy(v2); flareL.intensity = 26 * fl; } else flareL.intensity = 0;
+  if (stranger.visible && fl > 0) { scene.updateMatrixWorld(); flare.userData.tip.getWorldPosition(v2); flareL.position.copy(v2); flareL.position.y += 0.35; flareL.intensity = 0.9 * fl; } else flareL.intensity = 0;
   const c = d.c; camMove(cam, c[0], c[1], c[2], k, c[3]);
   skyN.position.copy(cam.position); skyD.position.copy(cam.position); stars.position.copy(cam.position); moonD.position.copy(cam.position).addScaledVector(MOONDIR, 480); moonD.lookAt(cam.position);
   if (d.spot && heli.visible) { spot.position.copy(heli.position); spot.target.position.set(33.6, 12, -5); spot.intensity = 60; } else spot.intensity = 0;
-  renderer.render(scene, cam);
-  ctx.globalAlpha = 1; ctx.drawImage(gl, 0, 0); glow(ctx, gl, 0.38);
+  handheld(cam, t, d.hh ?? 1, d.roll || 0); shade(cam, c[2], dw > 0.5 ? sun.position.toArray() : MOONL); LOOK.rimC.value.setHex(dw > 0.5 ? 0xffc08a : RIMN); LOOK.rimA.value = d.rim ?? 0.5;
+  post.draw(scene, cam, { dof: d.dof ?? 1, focus: d.focus ?? null });
+  ctx.globalAlpha = 1; ctx.drawImage(gl, 0, 0); glow(ctx, gl, fl > 0 ? 0.2 : 0.34);
   const v = ctx.createRadialGradient(W / 2, H * 0.48, H * 0.3, W / 2, H * 0.48, H * 0.74); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(10,0,20,.55)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
   if (d.black) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); }
   if (d.dim) { ctx.fillStyle = 'rgba(6,4,18,.42)'; ctx.fillRect(0, 0, W, H); }
@@ -336,8 +364,8 @@ export function renderFrame(t) {
   if (d.pick !== undefined) pickCard(d.pick, t);
   if (d.count) caption(ctx, 'FLOOR ' + d.count, { size: 150, y: 330, pop: 1 });
   else if (d.badge) caption(ctx, d.badge, { size: 104, y: 300, pop: u < 0.15 ? 0.85 + u : 1 });
-  else if (ln.cap) caption(ctx, ln.cap, { y: 300, pop: lt < 0.18 ? 0.8 + 0.25 * Math.max(0, lt) / 0.18 : lt < 0.26 ? 1.05 - 0.05 * (lt - 0.18) / 0.08 : 1 });
-  subtitle(ctx, ln.text, { y: 1490 });
+  else if (ln.cap && !d.noCap && !(d.capOnly && lt > d.capOnly)) caption(ctx, ln.cap, { y: d.capY ?? 300, size: d.capY ? 150 : undefined, pop: lt < 0.18 ? 0.8 + 0.25 * Math.max(0, lt) / 0.18 : lt < 0.26 ? 1.05 - 0.05 * (lt - 0.18) / 0.08 : 1 });
+  if (!(d.capOnly && lt <= d.capOnly)) subtitle(ctx, ln.text, { y: 1440, k: lineK(t) });
 }
 // pick 1 of 3: three cards drawn in code, then a 3-2-1 count
 function pickCard(prog, t) {
