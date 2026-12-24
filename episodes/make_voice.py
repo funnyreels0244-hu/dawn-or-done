@@ -15,6 +15,11 @@ FX = {'caller': 'highpass=f=350,lowpass=f=3200,acrusher=bits=10:mix=0.25,volume=
       'guest': 'highpass=f=160,aecho=0.8:0.6:90|170:0.22|0.12,volume=1.25'}              # shouting across rooftops
 GAP = {'same': 0.18, 'switch': 0.32}   # never more than 0.6 s of silence
 script = json.load(open(f'{ep}/script.json'))
+# A night can bring its own guest voice (and its own effects) in script.json:
+# "voices": {"guest": {"mix": [["af_nicole", 0.6], ["af_sky", 0.4]], "speed": 1.0, "fx": "..."}}  Blends only, never a clone.
+for who, v in script.get('voices', {}).items():
+    if 'mix' in v: V[who] = (sum(w * k.get_voice_style(n) for n, w in v['mix']), v.get('speed', 1.0))
+    if 'fx' in v: FX[who] = v['fx']
 SR = 24000
 pieces, t, prev = [], 0.05, None
 for ln in script['lines']:
