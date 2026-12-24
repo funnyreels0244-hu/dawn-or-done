@@ -113,7 +113,7 @@ export function renderFrame(t) {
 function draw(t, sh, name = sh.name, bare = false) {
   LOOK.t = t; const u = t - sh.t0, k = Math.min(1, u / Math.max(0.01, sh.t1 - sh.t0));
   for (const o of [...CAST, ...C.coals, C.shovel, C.heap, C.blanket, C.fogged, pud]) o.visible = false; C.door.rotation.y = 0; C.door.position.set(0, 0, 0); C.bar.visible = true; inn.ice.visible = out.ice.visible = false; T20.start(); S20.start(); C.puffStart(); C.hatch.rotation.x = 0; C.bar.position.y = 0.94;
-  const d = (S[name] || S.glass)(t, u, k, sh), dw = d.dawn || 0, ext = !!d.ext, c = d.c; T20.end(); S20.end();
+  const d = (S[name] || S.glass)(t, u, k, sh), dw = d.dawn || 0, ext = !!d.ext, c = d.c; if (ext && !d.pass) { T20.clear(c[0], c[1]); S20.clear(c[0], c[1]); } T20.end(); S20.end();
   C.puffG.children.forEach(q => { if (q.visible) { const f = clamp(q.position.distanceTo(new THREE.Vector3(...c[0])) / 4.5, 0.16, 1) * (d.steam ?? 1); q.material.opacity *= f; } });
   camMove(cam, c[0], c[1], c[2], k, c[3]);
   roof.visible = ext; yard.visible = ext || !!d.see; C.skyN.visible = !dw && yard.visible; C.skyD.visible = !!dw && yard.visible; C.warmPane.forEach(m => m.visible = ext && !dw); C.spill.visible = !dw; C.stepFlakes(t, d.wind ?? 0.5); C.flakes.material.opacity = dw ? 0 : 0.95; C.stepFire(t, d.fire ?? 1);
