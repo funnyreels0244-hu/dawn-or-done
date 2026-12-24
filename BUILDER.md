@@ -18,6 +18,7 @@ Openings that passed: Night 3, hanging by one hand with the pile right under his
 ## Hard rules, checked by code
 - `python3 check.py episodes/nightN`, right after make_voice.py: 62 to 120 s, first word by 0.3 s, hook done by 2.6 s and on screen, 8+ shots in the first 12 s, no shot over 2.6 s, no silence over 0.6 s, last line teases the next night. Too short? Add a real new beat, never slower talking.
 - `python3 opening.py <frames dir or mp4>`: frame 0 readable, movement in 0.3 s, first second keeps moving, no unsafe flashing.
+- `node sweep.js episodes/nightN/scene.js /tmp/sweep.jpg` before EVERY build: each shot at its start, middle and end on one sheet. Look at all of it. It finds a camera that flies through somebody, which stills and scan.js miss (Night 6, 0.6 s inside a hat).
 - `node scan.js episodes/nightN/scene.js`: finds black frames (a camera inside a wall).
 
 ## The v3 kit in engine.js
