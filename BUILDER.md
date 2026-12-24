@@ -13,7 +13,7 @@
 4. Any "no", or a "meh"? Throw it away and build the next opening. Don't build the rest of a boring video.
 5. Note all 3 openings and which one won in the status doc.
 
-Openings that passed: Night 3, hanging by one hand with the pile right under his boots ("one hand left on floor three"). Night 4, a phone with an alarm in his back pocket while something climbs over the rail behind him ("in forty seconds, this phone rings"), with a clock on screen that really counts to the ring. Night 5, a man sprinting at the camera with a hundred plastic hands behind him ("he ran. that was his mistake."); it scores 14 / 16 on opening.py against 7 / 6 for Night 4.
+Openings that passed: Night 3, hanging by one hand with the pile right under his boots ("one hand left on floor three"). Night 4, a phone with an alarm in his back pocket while something climbs over the rail behind him ("in forty seconds, this phone rings"), with a clock on screen that really counts to the ring. Night 5, a man sprinting at the camera with a hundred plastic hands behind him ("he ran. that was his mistake."); it scores 14 / 16 on opening.py against 7 / 6 for Night 4. Night 6, a boy slamming on the frosted window ("your brother's outside, begging you to open the door") and then the same boy asleep behind you: 11 / 10.
 
 ## Hard rules, checked by code
 - `python3 check.py episodes/nightN`, right after make_voice.py: 62 to 120 s, first word by 0.3 s, hook done by 2.6 s and on screen, 8+ shots in the first 12 s, no shot over 2.6 s, no silence over 0.6 s, last line teases the next night. Too short? Add a real new beat, never slower talking.
@@ -30,6 +30,9 @@ Openings that passed: Night 3, hanging by one hand with the pile right under his
 - Per-shot options returned next to `c`: hh (camera shake), roll, dof, focus, rim, amb, noCap, capY.
 - Shiny floors: `drawMirror` and `floorM` in night5/mall.js draw the scene upside down at half size and show it in the tiles. Use it for wet streets, ice, water, polished floors.
 - Crowds: `man(id, x, z, ry, pose, y)` in night5/mall.js draws up to 96 jointed figures cheaply. `stepT` makes them move in steps, like stop motion. Swap PARTS for another creature.
+- Twenty copies of one real character: `bake(person, n)` in night6/cabin.js turns a posed person into two meshes and draws it n times; `put(x,z,ry,{hy,hx,hz,lean})` turns each head by itself. Snowmen use the same thing.
+- Split screen: a shot that returns `{split:['shotA','shotB']}` (night6/scene.js) draws two shots with a white slash between them.
+- Nobody important blinks in the first second: use `setMap` with `face2(mood, skin, false)`.
 - Light check that caught us on Night 5: coloured point lights above about 3 turn faces red and whites blank. Start low (2 to 3), then add.
 - 9:16 framing: work out where a person lands in the frame before writing the camera. Half of the first close-ups on Night 5 had the person outside it.
 
