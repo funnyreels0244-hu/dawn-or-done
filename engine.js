@@ -370,7 +370,7 @@ export function reachTo(ch, k, target, pole = null) {
   if (rA.lengthSq() > 1e-6 && rB.lengthSq() > 1e-6) { rA.normalize(); rB.normalize(); const ang = Math.atan2(rE.crossVectors(rA, rB).dot(rT), rA.dot(rB)); a.quaternion.premultiply(rQ.setFromAxisAngle(rT, ang)); }
 }
 // a clock that really counts down to something in the story: small pill at the top
-export function countdown(ctx, left, t, { y = 178 } = {}) {
+export function countdown(ctx, left, t, { y = 268 } = {})   /* under TikTok's Following / For You tabs */ {
   const hot = left <= 10, z = 1 + (hot ? 0.1 : 0.03) * Math.max(0, 1 - (1 - ((left - Math.floor(left)) || 0)) * 4), s = Math.max(0, Math.ceil(left)), txt = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   ctx.save(); ctx.translate(W / 2, y); ctx.scale(z, z); ctx.fillStyle = hot ? 'rgba(190,24,24,.95)' : 'rgba(8,14,20,.82)'; ctx.strokeStyle = hot ? '#fff' : 'rgba(255,255,255,.35)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.roundRect(-150, -52, 300, 104, 52); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#ffd23a'; ctx.save(); ctx.translate(-92, 0); ctx.rotate(hot ? Math.sin(t * 34) * 0.16 : 0); ctx.scale(0.95, 0.95); ctx.beginPath(); ctx.moveTo(-26, 18); ctx.quadraticCurveTo(-24, -30, 0, -32); ctx.quadraticCurveTo(24, -30, 26, 18); ctx.closePath(); ctx.fill(); ctx.fillRect(-32, 16, 64, 8); ctx.beginPath(); ctx.arc(0, 30, 8, 0, 7); ctx.fill(); ctx.restore();
