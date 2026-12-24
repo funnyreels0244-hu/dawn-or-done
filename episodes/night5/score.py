@@ -90,4 +90,9 @@ for l in L:
     if l.get('cap') and l['t0'] > 1 and l['cap'] != 'STOP': whoosh(l['t0'] - 0.03, 0.28, 0.3)
 out *= np.minimum(1, (D - t) / 0.06)
 out = np.tanh(out * 0.9); out /= np.max(np.abs(out)) * 1.05
+# keep every spoken line on top: no line may have more than CAP of score under it (about 10 dB below the voice after the mix)
+CAP = 0.082; g = np.ones(n)
+for l in L:
+    a, b = int(l['t0'] * SR), int(l['t1'] * SR); r = np.sqrt(np.mean(out[a:b]**2)); g[a:b] = min(1.0, CAP / r)
+w = int(0.09 * SR); g = np.convolve(np.pad(g, (w, w), mode='edge'), np.ones(w) / w, 'same')[w:-w]; out *= g
 with wave.open(OUT, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((out * 32767).astype(np.int16).tobytes())
