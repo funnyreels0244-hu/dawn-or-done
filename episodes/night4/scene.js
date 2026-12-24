@@ -1,5 +1,4 @@
 // Night 4: the night ferry. Rule: one sound on this boat and they swim. Quiet, sound-led night; the twist is your own alarm; survive with a cost.
-// New hero (denim jacket, mustard beanie), new villains (blind "swimmers": white eyes, weed-hair, they only hear), new set (a small ferry on black water). All drawn in code.
 import { THREE, W, H, toon, ol, person, runPose, blob, glow, rng, makeRenderer, caption, subtitle, camMove, canvasTex, lerp, LOOK, shadowRig, handheld, makePost, reachTo, countdown } from '../../engine.js';
 import { phoneUI, swFace } from './phone.js';
 const TL = await (await fetch(new URL('./timeline.json', import.meta.url))).json();
@@ -242,7 +241,7 @@ function pocketStage(t, k) { pocket.visible = true; phone.visible = false; at(he
 // ---------- shots ----------
 const S = {
   // frame 0: his alarm is set, his phone is in his back pocket, and they are right behind the rail
-  pocket(t, u, k) { pocketStage(t, k); return { set: 'mid', c: [PK.from, PK.to, PK.look, PK.fov], L: 1, engine: 1, calm: 1, eo: 1, amb: 1.35, stern: 0.7, focus: 2.4, rim: 0.8, hh: 2.6, capY: 430, capSize: 170 }; },
+  pocket(t, u, k) { pocketStage(t, k); return { set: 'mid', c: [PK.from, PK.to, PK.look, PK.fov], L: 1, engine: 1, calm: 1, eo: 1, amb: 1.35, stern: 0.7, focus: 2.4, rim: 0.8, hh: 2.6, capY: 480, capSize: 170 }; },
   open_water(t, u, k) { openStage(t, k); hero.visible = false; return { set: 'start', c: [OPEN.from, OPEN.to, OPEN.look, OPEN.fov], L: 1, engine: 1, calm: 1, eo: 1 }; },
   hero_hush(t, u, k) { seatAll(t); at(hero, -7.0, 0.35, BACK, 'scared', { hush: 1, armL: 0.45, elL: 0.3, headX: 0.08 + Math.sin(t * 1.5) * 0.04, headY: lerp(0.25, -0.15, k), y: breath(t) }); hRing(-14, 1, 3, 10, 40, 12, t, { look: [-7, 0.3], turn: 1, wake: 0.8 });
     return { set: 'start', c: [[-8.7, 2.7, -0.1], [-8.45, 2.72, 0.05], [-7.0, 2.72, 0.33], 42], L: 1, engine: 1, noPhone: 1, stern: 0.8, noCap: 1 }; },
@@ -285,7 +284,7 @@ const S = {
   slide(t, u, k) { seatAll(t); heroSeat(t, 'shocked', { lean: 0.5, headX: 0.6, armR: 1.4, elR: 0.1 }); phone.visible = false; const e = 1 - Math.pow(1 - k, 2); loosePhone.visible = true; loosePhone.position.set(lerp(-0.95, -0.15, e), 1.215, lerp(1.55, 1.65, e)); loosePhone.rotation.set(0, e * 5, 0);
     return { c: [[-1.35, 1.36, 0.5], [-1.3, 1.36, 0.55], [-0.4, 1.22, 1.55], 50], inside: 1, L: 0.3, lp: 0.6, noCap: 1 }; },
   under_bench(t, u, k) { phone.visible = false; seatAll(t, 'scared', [4]); heroSeat(t, 'shocked', { lean: 0.5, headX: 0.6, armR: 1.4, elR: 0.1 }); loosePhone.visible = true; loosePhone.position.set(-0.15, 1.215, 1.65); loosePhone.rotation.set(0, 5 + PI, 0); const on = k > 0.3;
-    return { c: [[0.5, 1.56, 1.45], [0.45, 1.54, 1.5], [-0.15, 1.215, 1.65], 46], inside: 1, L: 0.25, lp: on ? 3.5 : 0.6, ring: on }; },
+    return { c: [[0.5, 1.56, 1.45], [0.45, 1.54, 1.5], [-0.15, 1.215, 1.65], 46], inside: 1, L: 0.25, lp: on ? 3.5 : 0.6, ring: on, noCap: !on }; },
   heads_turn(t, u, k) { const turn = clamp((k - 0.1) / 0.32); hRing(-1.2, 10.5, 0.5, 7.2, 80, 19, t, { look: [-1.2, 2.6], turn, tilt: 0.22 * turn }); heads([[-1.6, 5.3, lerp(2.6, face(-1.6, 5.3, -1.1, 2.8), turn), 0, 1.1, 0.4 * turn], [-0.4, 6.1, lerp(3.6, face(-0.4, 6.1, -1.1, 2.8) + 2 * PI, turn), 0, 1.1, 0.35 * turn], [-2.5, 6.4, lerp(1.9, face(-2.5, 6.4, -1.1, 2.8), turn), 0, 1.1, 0.35 * turn]], t);
     return { c: [[-1.1, 2.62, 3.0], [-1.15, 2.4, 3.15], [-1.25, 0.1, 7.6], 50], L: 0.3, ring: true, win: 1, amb: 1.25, hh: 1.6 }; },
   swarm_wide(t, u, k) { seatAll(t); hRing(0, 0, 9, 44, 240, 20, t, { look: [0, 0], pull: [0, 0, 0.1 + k * 0.35, 4], wake: 1.6 }); return { c: [[-12, 27, 30], [-11, 26, 28.5], [0, 0, 0], 42], L: 0.25, ring: true, win: 1 }; },
@@ -376,6 +375,6 @@ export function renderFrame(t) {
   if (d.ui) phoneUI(ctx, d.ui[0], d.ui[1], t);
   const ln = lineAt(t), lt = t - ln.t0;
   if (d.clock || (t < T_RING && !d.ui)) countdown(ctx, d.clock || Math.min(40, T_RING - t), t);
-  if (ln.cap && !d.noCap) caption(ctx, ln.cap, { y: d.capY ?? (ln.cap.includes('\n') ? 400 : 345), size: d.capSize, pop: lt < 0.18 ? 0.8 + 0.25 * Math.max(0, lt) / 0.18 : lt < 0.26 ? 1.05 - 0.05 * (lt - 0.18) / 0.08 : 1 });
+  if (ln.cap && !d.noCap) caption(ctx, ln.cap, { y: d.capY ?? (t < T_RING && !d.ui ? (ln.cap.includes('\n') ? 475 : 425) : ln.cap.includes('\n') ? 400 : 345), size: d.capSize, pop: lt < 0.18 ? 0.8 + 0.25 * Math.max(0, lt) / 0.18 : lt < 0.26 ? 1.05 - 0.05 * (lt - 0.18) / 0.08 : 1 });
   subtitle(ctx, ln.text, { y: 1440, k: lineK(t) });
 }
