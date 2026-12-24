@@ -1,32 +1,53 @@
-# How to build a night (use this, not Night 1's code)
+# How to build a night
 
-Night 2 is the quality bar. Night 1's bean-shaped `survivor()` is retired. Copy episodes/night2/ as the template.
+**Nights 3 and 4 are the quality bar (engine v3, 24 Dec 2026).** Copy episodes/night4/ as the template. Nights 1 and 2 are the old look.
+
+## Step 0: the 5-second test. Nothing else gets built until it passes
+1. Write 3 different openings on paper: first shot, first line, words on screen. Each one starts on a person already in trouble, or a mistake that just happened. Never on a rule. The rule comes at 3 to 5 seconds.
+2. Build only the first 5 seconds of the strongest one. Render it: `FRAMES_DIR=/tmp/o NO_MUX=1 TO=5 node render.js episodes/nightN/scene.js x.mp4 30`.
+3. Look at it with the sound off, then answer honestly:
+   - Is the danger in frame 0, and big, even at 170 px wide?
+   - Would a stranger know what's about to go wrong?
+   - Do I need to see second 6?
+   - Does it look different from the last night's frame 0?
+4. Any "no", or a "meh"? Throw it away and build the next opening. Don't build the rest of a boring video.
+5. Note all 3 openings and which one won in the status doc.
+
+Openings that passed: Night 3, hanging by one hand with the pile right under his boots ("one hand left on floor three"). Night 4, a phone with an alarm in his back pocket while something climbs over the rail behind him ("in forty seconds, this phone rings"), with a clock on screen that really counts to the ring.
 
 ## Hard rules, checked by code
-Run `python3 check.py episodes/nightN` right after make_voice.py. The cloud build runs it too and stops on any FAIL: 62 to 120 seconds, first word by 0.3 s, hook done by 2.6 s and on screen, 8+ shots in the first 12 s, no shot over 2.6 s, no silence over 0.6 s, last line teases the next night. Too short? Add a real new beat, never slower talking. Night 2 went from 55 to 62 s with a wrong choice (hide in the back) and the left-right-left flashlight sweep.
+- `python3 check.py episodes/nightN`, right after make_voice.py: 62 to 120 s, first word by 0.3 s, hook done by 2.6 s and on screen, 8+ shots in the first 12 s, no shot over 2.6 s, no silence over 0.6 s, last line teases the next night. Too short? Add a real new beat, never slower talking.
+- `python3 opening.py <frames dir or mp4>`: frame 0 readable, movement in 0.3 s, first second keeps moving, no unsafe flashing.
+- `node scan.js episodes/nightN/scene.js`: finds black frames (a camera inside a wall).
 
-**The first second is our biggest problem, so it has its own check: `python3 opening.py <frames dir or mp4>`.** Render only the start first (`FRAMES_DIR=/tmp/o NO_MUX=1 TO=1.5 node render.js ...`). Frame 0 must be readable, something big must move within 0.3 s, and the whole first second must keep moving. It also stops unsafe flashing (more than 3 flashes in a second over a quarter of the screen). Night 1 scored 1.2 on motion (fail). Night 2 scored 12 (pass).
-A number can't see a story, so also shrink frame 0 to 170 px wide and answer three questions. Is the DANGER in the picture, and big? Would a stranger know what is about to go wrong with the sound off? Does it look different from the last night's frame 0? Any "no" means a new first shot. Moving the camera or flickering the lights just to pass is cheating the check.
-Write 3 different openings (first shot + first line), make a still of each, keep the strongest, and note the other two in the status doc for later tests.
-Why each rule exists: project doc claude/business-playbook.md.
+## The v3 kit in engine.js
+- `person({top,legs,hair,skin,jacket,hairStyle,hat,apron})`: `jacket` is the colour of the shirt under an open jacket (gives long sleeves, lapels, pockets). `hairStyle`: short, long, under (for people in hats), none. They blink and breathe by themselves. `setMood()`: calm, scared, shocked, determined, happy.
+- `.pose({armL,armR,elL,elR,legL,legR,knL,knR,lean,twist,tilt,spread,headX,headY,headZ,y})`. `reachTo(who,'R',[x,y,z])` puts a hand exactly on a point (torso space, -z is forward). Use it for holding, hushing, grabbing.
+- `toon(color,{surf,seam,plank,rim})`: `surf` paints stains and specks, `seam` cuts slabs, `plank` makes boards. No big flat empty surfaces.
+- `car(color)`, `blob()`, `glow()`, `canvasTex()`, `countdown(ctx,left,t)` (only for something that really happens at zero).
+- Every scene uses `shadowRig` (real shadows), `handheld` (camera drift), `makePost` (background blur and grade). Copy how night4 wires them in renderFrame.
+- `subtitle(ctx,text,{y:1440,k:lineK(t)})` lights the word being said.
+- Per-shot options returned next to `c`: hh (camera shake), roll, dof, focus, rim, amb, noCap, capY.
+- Still missing, add when a night needs it: shiny metal and wet surfaces that catch the light.
 
-## The v2 kit in engine.js
-- `person({top,legs,hair,skin,apron,hat})`: jointed adult, faces -z. `setMood()` takes calm, scared, shocked, determined, happy. `.pose({armL,armR,elL,elR,legL,legR,knL,knR,lean,headX,headY,headZ,y})`; positive arm angles swing forward.
-- `watcher(seed)`: tall pale villain, `.userData.smile(true)`. Make a NEW villain look for each night; do not reuse these every time.
-- `runPose(t,speed,amp)`, `ol()` even outlines, `blob()` floor shadow, `glow()` soft light bloom, `canvasTex()` for signs.
-
-## How scene.js works
-`S` holds one function per shot name. Each one places everybody itself and returns `{c:[from,to,look,fov], L: light level, ...}`. Shots come from script.json and split each spoken line evenly.
+## Look at every shot, full size
+`node still.js episodes/nightN/scene.js /tmp/s shotname shotname@0.8 12.5` renders full-size stills. Go through this list for each one:
+- **Picture:** face cut off? caption over eyes? hand or arm through a body? big empty area?
+- **Light:** is skin a skin colour (not orange or red)? anything blown out white? can you read it in a dark room and in the sun?
+- **Camera:** is it eye level and front-on again? Try low, high, over the shoulder, tilted. Is the danger in the shot?
+- **Sound:** can you hear every word over the score? does every big thing on screen make a sound?
+- **Story:** new information every 4 to 6 s? would you leave here? why?
+Fix everything with a "no" before the build.
 
 ## Steps
-1. script.json, then `python3 episodes/make_voice.py episodes/nightN` (needs the Kokoro model folder as 2nd argument)
-2. `node qa.js episodes/nightN/scene.js /tmp/q` for one still per shot. LOOK at them. Fix faces cut off, captions over eyes, empty shots.
-   Then `node scan.js episodes/nightN/scene.js`: it checks a frame every 0.25 s for black or near-black frames. qa.js only looks at 60% of each shot, so a moving camera that starts inside a wall slips past it (Night 3's first build did this three times).
-3. Render in two halves on 2 cores: FRAMES_DIR=/tmp/f NO_MUX=1 TO=x and FROM=x, about 7 minutes. Then ffmpeg the frames to a silent mp4.
-4. score.py (own synth), then `./mux.sh`.
+1. Step 0 above.
+2. script.json, `python3 episodes/make_voice.py episodes/nightN <voice model folder>`, check.py.
+3. All shots, `node qa.js episodes/nightN/scene.js /tmp/q`, full-size stills, scan.js.
+4. score.py (own synth). Run it once before committing: a renamed shot breaks it.
+5. Commit, then dispatch `episode.yml` with {"night":"nightN"}. Six machines render at once, about 20 minutes.
+6. It banks: branch media: `media/nightN_upload.mp4` (under 3.8 MB, only for uploads through Chrome), stills and captions. Release `masters`: `nightN_master.mp4`, FULL QUALITY. **YouTube always gets the master.**
+A file sent through Composio must be under 64 KB. If scene.js grows past that, move a part into its own file (see night4/phone.js).
 
-## What the numbers taught us (Night 1, YouTube, first 24 h)
-52% stayed, 48% swiped away. Most people who left did it before second 12; after that the line is nearly flat. So: villain on screen in frame 0, something changes in the first 0.3 s, a new shot at least every 1.5 s until second 12, and the full rule is clear by second 5.
-
-## Night 2 script
-See episodes/night2/script.json.
+## What the numbers taught us
+- Night 1: 52% stayed. Night 2: 50%, with a much busier first second. Movement alone doesn't keep people, so openings now start on trouble.
+- The old small upload copies smeared into blocks from the very first frame.
