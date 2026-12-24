@@ -64,6 +64,9 @@ jobs:
             FROM=$(at "($PART*3+$i)" "($PARTS*3)") TO=$(at "($PART*3+$i+1)" "($PARTS*3)") node render.js episodes/$NIGHT/scene.js x$i.mp4 30 > /tmp/r$i.log 2>&1 & P+=($!)
           done
           for p in "${P[@]}"; do wait $p || { tail -5 /tmp/r*.log; exit 1; }; done
+          # unsafe flashing stops the build here, not 20 minutes later (the whole video is checked again at the end)
+          pip install -q --break-system-packages opencv-python-headless numpy >/dev/null 2>&1 || true
+          R=$(python3 opening.py /tmp/frames 2>/dev/null | grep flashes || true); echo "part $PART: ${R:-flash check skipped}"; case "$R" in FAIL*) exit 1;; esac
           F=$(ls /tmp/frames | head -1 | tr -dc 0-9); echo "first frame $F, $(ls /tmp/frames | wc -l) frames"
           ffmpeg -y -loglevel error -framerate 30 -start_number $((10#$F)) -i /tmp/frames/f%05d.jpg -c:v libx264 -preset slow -crf 15 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -vf "scale=out_color_matrix=bt709:out_range=tv" part$PART.mp4
       - uses: actions/upload-artifact@v4
