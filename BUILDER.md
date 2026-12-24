@@ -1,6 +1,6 @@
 # How to build a night
 
-**Nights 3 and 4 are the quality bar (engine v3, 24 Dec 2026).** Copy episodes/night4/ as the template. Nights 1 and 2 are the old look.
+**Night 5 is the quality bar (24 Dec 2026).** Copy episodes/night5/ as the template: the set and crowd live in mall.js, the shots in scene.js. Nights 1 and 2 are the old look.
 
 ## Step 0: the 5-second test. Nothing else gets built until it passes
 1. Write 3 different openings on paper: first shot, first line, words on screen. Each one starts on a person already in trouble, or a mistake that just happened. Never on a rule. The rule comes at 3 to 5 seconds.
@@ -13,7 +13,7 @@
 4. Any "no", or a "meh"? Throw it away and build the next opening. Don't build the rest of a boring video.
 5. Note all 3 openings and which one won in the status doc.
 
-Openings that passed: Night 3, hanging by one hand with the pile right under his boots ("one hand left on floor three"). Night 4, a phone with an alarm in his back pocket while something climbs over the rail behind him ("in forty seconds, this phone rings"), with a clock on screen that really counts to the ring.
+Openings that passed: Night 3, hanging by one hand with the pile right under his boots ("one hand left on floor three"). Night 4, a phone with an alarm in his back pocket while something climbs over the rail behind him ("in forty seconds, this phone rings"), with a clock on screen that really counts to the ring. Night 5, a man sprinting at the camera with a hundred plastic hands behind him ("he ran. that was his mistake."); it scores 14 / 16 on opening.py against 7 / 6 for Night 4.
 
 ## Hard rules, checked by code
 - `python3 check.py episodes/nightN`, right after make_voice.py: 62 to 120 s, first word by 0.3 s, hook done by 2.6 s and on screen, 8+ shots in the first 12 s, no shot over 2.6 s, no silence over 0.6 s, last line teases the next night. Too short? Add a real new beat, never slower talking.
@@ -28,7 +28,10 @@ Openings that passed: Night 3, hanging by one hand with the pile right under his
 - Every scene uses `shadowRig` (real shadows), `handheld` (camera drift), `makePost` (background blur and grade). Copy how night4 wires them in renderFrame.
 - `subtitle(ctx,text,{y:1440,k:lineK(t)})` lights the word being said.
 - Per-shot options returned next to `c`: hh (camera shake), roll, dof, focus, rim, amb, noCap, capY.
-- Still missing, add when a night needs it: shiny metal and wet surfaces that catch the light.
+- Shiny floors: `drawMirror` and `floorM` in night5/mall.js draw the scene upside down at half size and show it in the tiles. Use it for wet streets, ice, water, polished floors.
+- Crowds: `man(id, x, z, ry, pose, y)` in night5/mall.js draws up to 96 jointed figures cheaply. `stepT` makes them move in steps, like stop motion. Swap PARTS for another creature.
+- Light check that caught us on Night 5: coloured point lights above about 3 turn faces red and whites blank. Start low (2 to 3), then add.
+- 9:16 framing: work out where a person lands in the frame before writing the camera. Half of the first close-ups on Night 5 had the person outside it.
 
 ## Look at every shot, full size
 `node still.js episodes/nightN/scene.js /tmp/s shotname shotname@0.8 12.5` renders full-size stills. Go through this list for each one:
