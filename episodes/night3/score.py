@@ -42,8 +42,12 @@ out += np.sin(2*np.pi*120*t) * 0.02 * inside                                    
 # rotor from the chopper shot to the end
 r0 = S['chopper'][0]; rot = np.clip((t - r0) / 1.5, 0, 1); out += lp(R.standard_normal(n), 0.08) * (0.5 + 0.5*np.sign(np.sin(2*np.pi*13*t))) * rot * 0.9
 # hits
-whoosh(0.02, 0.3, 0.7); boom(0.0, 1.3); stab(0.05, 0.5); thud(S['land'][0] + 0.25, 1.2)
-stab(S['stranger'][0], 0.35); boom(S['pile_climb'][0], 0.8)
+boom(0.0, 1.4); stab(0.04, 0.6); creak(0.02, 0.9, 0.55); thud(1.0, 1.2); creak(1.02, 0.7, 0.5)          # the slip, the bent metal, the yank on his boot
+x = 0.35
+while x < S['hang_pull'][1]:                                                                       # his heart, faster and faster
+    thud(x, 0.55); thud(x + 0.16, 0.35); x += 0.62 - 0.2 * min(1, x / 5)
+whoosh(S['hang_feet'][0], 0.35, 0.7); riser(S['hang_feet'][0], S['hang_feet'][1], 0.35); thud(S['hang_pull'][0] + 0.45, 1.3); creak(S['hang_pull'][0], 0.6, 0.45)
+stab(S['stranger'][0], 0.35); boom(S['pile_up'][0], 0.8)
 a, b = S['pile_up'][0], S['pile_stop'][1]; x = a
 while x < b: step(x, 0.6); x += 0.17
 thud(S['pile_stop'][0] + 0.2, 1.3); stab(S['pile_stop'][0] + 0.2, 0.45)

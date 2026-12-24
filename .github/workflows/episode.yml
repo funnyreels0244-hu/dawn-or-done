@@ -1,15 +1,17 @@
 name: episode
-# Builds one whole night in the cloud and banks it on branch "media": voice, frames, score, mix, stills.
+# Builds one whole night in the cloud: voice and checks, frames on 6 machines at once, then sound, mix, stills.
+# Banks the small upload copy on branch "media" and the full-quality file as release asset masters/<night>_master.mp4.
 on:
   workflow_dispatch:
     inputs:
       night: { description: "folder under episodes/, e.g. night2", required: true }
-permissions: { contents: write }
+permissions: { contents: read }
+concurrency: { group: "episode-${{ inputs.night }}", cancel-in-progress: true }
+env: { NIGHT: "${{ inputs.night }}" }
 jobs:
-  build:
+  prep:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env: { NIGHT: "${{ inputs.night }}" }
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,26 +36,68 @@ jobs:
         run: |
           mkdir -p /tmp/open && FRAMES_DIR=/tmp/open NO_MUX=1 TO=1.5 node render.js episodes/$NIGHT/scene.js x.mp4 30 > /tmp/open.log 2>&1 || { tail -5 /tmp/open.log; exit 1; }
           python3 opening.py /tmp/open
+      - uses: actions/upload-artifact@v4
+        with: { name: "prep-${{ inputs.night }}", path: "episodes/${{ inputs.night }}", retention-days: 3 }
+  frames:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy: { fail-fast: true, matrix: { part: [0, 1, 2, 3, 4, 5] } }
+    env: { PART: "${{ matrix.part }}", PARTS: 6 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: "prep-${{ inputs.night }}", path: "episodes/${{ inputs.night }}" }
+      - name: tools
+        run: |
+          [[ "$NIGHT" =~ ^[a-z0-9_]+$ ]] || exit 1
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          mkdir -p ~/.fonts && curl -fsSL -o ~/.fonts/Anton-Regular.ttf https://github.com/google/fonts/raw/main/ofl/anton/Anton-Regular.ttf && fc-cache -f
+          npm install --no-audit --no-fund
       - name: frames
         run: |
           export FRAMES_DIR=/tmp/frames NO_MUX=1; mkdir -p $FRAMES_DIR
-          D=$(python3 -c "import json;print(json.load(open('episodes/$NIGHT/timeline.json'))['duration'])")
-          P=(); for i in 0 1 2 3; do
-            A=$(python3 -c "print(round($D*$i/4*30)/30)"); Z=$(python3 -c "print(round($D*($i+1)/4*30)/30)")
-            FROM=$A TO=$Z node render.js episodes/$NIGHT/scene.js x.mp4 30 > /tmp/r$i.log 2>&1 & P+=($!)
+          at() { python3 -c "import json;D=json.load(open('episodes/$NIGHT/timeline.json'))['duration'];n=round(D*30);print(round(n*$1/$2)/30)"; }
+          P=(); for i in 0 1 2; do
+            FROM=$(at "($PART*3+$i)" "($PARTS*3)") TO=$(at "($PART*3+$i+1)" "($PARTS*3)") node render.js episodes/$NIGHT/scene.js x$i.mp4 30 > /tmp/r$i.log 2>&1 & P+=($!)
           done
           for p in "${P[@]}"; do wait $p || { tail -5 /tmp/r*.log; exit 1; }; done
-          ffmpeg -y -loglevel error -framerate 30 -i $FRAMES_DIR/f%05d.jpg -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p silent.mp4
-      - name: sound and mix
+          F=$(ls /tmp/frames | head -1 | tr -dc 0-9); echo "first frame $F, $(ls /tmp/frames | wc -l) frames"
+          ffmpeg -y -loglevel error -framerate 30 -start_number $((10#$F)) -i /tmp/frames/f%05d.jpg -c:v libx264 -preset slow -crf 15 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -vf "scale=out_color_matrix=bt709:out_range=tv" part$PART.mp4
+      - uses: actions/upload-artifact@v4
+        with: { name: "part-${{ inputs.night }}-${{ matrix.part }}", path: "part${{ matrix.part }}.mp4", retention-days: 3 }
+  join:
+    needs: frames
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions: { contents: write }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v4
+        with: { name: "prep-${{ inputs.night }}", path: "episodes/${{ inputs.night }}" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "part-${{ inputs.night }}-*", merge-multiple: true }
+      - name: join, sound and mix
         run: |
+          [[ "$NIGHT" =~ ^[a-z0-9_]+$ ]] || exit 1
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q numpy scipy opencv-python-headless
+          for i in 0 1 2 3 4 5; do echo "file 'part$i.mp4'"; done > parts.txt
+          ffmpeg -y -loglevel error -f concat -safe 0 -i parts.txt -c copy silent.mp4
+          python3 -c "import json,subprocess;D=json.load(open('episodes/$NIGHT/timeline.json'))['duration'];n=int(subprocess.check_output('ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 silent.mp4',shell=True).decode().strip().strip(','));print('frames',n,'expected',round(D*30));assert abs(n-round(D*30))<=1"
           python3 opening.py silent.mp4   # whole video this time, for the flashing limit
           python3 episodes/$NIGHT/score.py episodes/$NIGHT/timeline.json episodes/$NIGHT/score.wav
-          bash mux.sh episodes/$NIGHT silent.mp4 master.mp4 ${NIGHT}_upload.mp4
-          ffmpeg -y -loglevel error -i ${NIGHT}_upload.mp4 -vf "fps=2,scale=150:-1,tile=16x8" -frames:v 1 ${NIGHT}_stills.jpg
-      - uses: actions/upload-artifact@v4
-        with: { name: "${{ inputs.night }}", path: master.mp4, retention-days: 30 }
+          bash mux.sh episodes/$NIGHT silent.mp4 ${NIGHT}_master.mp4 ${NIGHT}_upload.mp4
+          ffmpeg -y -loglevel error -i ${NIGHT}_upload.mp4 -vf "fps=2,scale=150:-1,tile=16x10" -frames:v 1 ${NIGHT}_stills.jpg
       - name: bank it
         run: |
+          gh release view masters >/dev/null 2>&1 || gh release create masters --title "episode files" --notes "Finished episodes. All rights reserved, see LICENSE."
+          gh release upload masters ${NIGHT}_master.mp4 --clobber
           mkdir /tmp/out && cp ${NIGHT}_upload.mp4 ${NIGHT}_stills.jpg /tmp/out/
           [ -f episodes/$NIGHT/captions.json ] && cp episodes/$NIGHT/captions.json /tmp/out/${NIGHT}_captions.json
           git config user.name "dawn-or-done builder"; git config user.email "actions@users.noreply.github.com"
