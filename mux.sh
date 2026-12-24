@@ -2,6 +2,8 @@
 # mux.sh <episode dir> <silent.mp4> <out master> <out upload copy>: duck score under voice, two-pass loudnorm, upload copy under 3.7 MB
 set -e; EP=$1; SIL=$2; OUT=$3; UP=$4
 ffmpeg -y -loglevel error -i $EP/vo.wav -i $EP/score.wav -filter_complex "[0:a]aresample=48000,volume=1.6,asplit[v][k];[1:a]aresample=48000,volume=-7dB[s];[s][k]sidechaincompress=threshold=0.03:ratio=5:attack=12:release=220[d];[v][d]amix=inputs=2:normalize=0,alimiter=limit=0.85:level=false" -ac 2 -ar 48000 $EP/mix.wav
+ffmpeg -y -loglevel error -i $EP/vo.wav -i $EP/score.wav -filter_complex "[0:a]aresample=48000,volume=1.6,asplit[v][k];[1:a]aresample=48000,volume=-7dB[s];[s][k]sidechaincompress=threshold=0.03:ratio=5:attack=12:release=220[d]" -map "[v]" /tmp/mc_v.wav -map "[d]" /tmp/mc_d.wav
+python3 $(dirname $0)/mixcheck.py $EP /tmp/mc_v.wav /tmp/mc_d.wav
 J=$(ffmpeg -hide_banner -i $EP/mix.wav -af loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json -f null - 2>&1 | sed -n '/{/,/}/p')
 g(){ echo "$J" | python3 -c "import json,sys;print(json.load(sys.stdin)['$1'])"; }
 AF="loudnorm=I=-14:TP=-1.5:LRA=11:linear=true:measured_I=$(g input_i):measured_TP=$(g input_tp):measured_LRA=$(g input_lra):measured_thresh=$(g input_thresh):offset=$(g target_offset),aresample=48000,volume=0.6dB,alimiter=limit=0.7:level=false"
