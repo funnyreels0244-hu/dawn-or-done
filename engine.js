@@ -247,10 +247,10 @@ const handGeo = {}; const handG = s => handGeo[s] ||= mergeGeo([bent(new THREE.S
   ...[0, 1, 2, 3].map(i => bent(new THREE.CapsuleGeometry(0.0155, 0.042, 4, 8), MX(-0.012 + Math.abs(i - 1.4) * 0.002, -0.093 + (i === 0 || i === 3 ? 0.008 : 0), -0.036 + i * 0.0245, 0, 0, s * 0.28))),
   bent(new THREE.CapsuleGeometry(0.017, 0.036, 4, 8), MX(-s * 0.012, -0.045, -0.055, 0.75, 0, 0))]);
 // hair: a close cap plus clumps, so nobody wears a helmet
-function hairGeo(style, seed) { const q = rng(seed * 131 + 7), L = []; const cap = new THREE.SphereGeometry(0.226, 30, 16, 0, Math.PI * 2, 0, Math.PI * 0.44); cap.scale(0.95, 1.1, 1.0); L.push(bent(cap, MX(0, 0.012, 0.022, 0.5)));
+function hairGeo(style, seed) { const q = rng(seed * 131 + 7), L = []; const cap = new THREE.SphereGeometry(0.226, 30, 16, 0, Math.PI * 2, 0, Math.PI * 0.44); cap.scale(0.95, 1.1, 1.0); const under = style === 'under'; if (!under) L.push(bent(cap, MX(0, 0.012, 0.022, 0.5)));
   const clump = (az, el, len, wid, tip) => { const g = new THREE.SphereGeometry(1, 9, 7); g.scale(wid, len, wid * 0.62); const r = 0.212, x = Math.sin(az) * Math.cos(el) * r * 0.95, z = -Math.cos(az) * Math.cos(el) * r, y = Math.sin(el) * r * 1.12; L.push(bent(g, MX(x, y, z, 0, -az, 0).multiply(MX(0, 0, 0, tip, 0, (q() - 0.5) * 0.5)))); };
-  const n = style === 'long' ? 15 : 11; for (let i = 0; i < n; i++) { const a = (i / (n - 1) - 0.5) * 2.5 + (q() - 0.5) * 0.12; clump(a, 0.86 + q() * 0.12 - Math.abs(a) * 0.1, 0.066 + q() * 0.03, 0.036 + q() * 0.012, -0.62 + q() * 0.3); }          // fringe
-  for (let i = 0; i < 9; i++) clump(q() * 6.28, 1.15 + q() * 0.35, 0.05 + q() * 0.03, 0.04, -0.9 + q() * 0.5);                                                                                                               // crown
+  const n = under ? 0 : style === 'long' ? 15 : 11; for (let i = 0; i < n; i++) { const a = (i / (n - 1) - 0.5) * 2.5 + (q() - 0.5) * 0.12; clump(a, (under ? 0.5 : 0.86) + q() * 0.12 - Math.abs(a) * 0.1, 0.066 + q() * 0.03, 0.036 + q() * 0.012, -0.62 + q() * 0.3); }          // fringe
+  if (!under) for (let i = 0; i < 9; i++) clump(q() * 6.28, 1.15 + q() * 0.35, 0.05 + q() * 0.03, 0.04, -0.9 + q() * 0.5);                                                                                                               // crown
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) clump(s * (1.45 + i * 0.3), 0.36 - i * 0.05, 0.06 + q() * 0.02, 0.034, -0.12);                                                                                       // sideburns
   if (style === 'long') for (let i = 0; i < 13; i++) { const a = 1.35 + (i / 12) * (Math.PI * 2 - 2.7); clump(a, -0.12 - q() * 0.12, 0.17 + q() * 0.05, 0.05, 0.02); }
   else for (let i = 0; i < 8; i++) { const a = 1.9 + (i / 7) * 2.5; clump(a, 0.02 + q() * 0.1, 0.07, 0.042, 0.1); }
@@ -359,4 +359,20 @@ export function car(color, wreck = false) {
   for (const x of [-1.25, 1.25]) for (const z of [-0.88, 0.88]) { const w = put(ol(new THREE.CylinderGeometry(0.34, 0.34, 0.22, 20), dk, 0.018), x, 0.34, z); w.rotation.x = Math.PI / 2; const h = put(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.24, 12), toon(0x9aa2b0)), x, 0.34, z); h.rotation.x = Math.PI / 2; }
   for (const z of [-0.6, 0.6]) { put(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.36), new THREE.MeshBasicMaterial({ color: wreck ? 0xffe9b0 : 0x8a8f98 })), -2.05, 0.78, z); put(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.34), new THREE.MeshBasicMaterial({ color: 0xa02a24 })), 2.05, 0.8, z); }
   put(ol(new THREE.BoxGeometry(0.12, 0.14, 1.7), dk, 0.01), -2.03, 0.46, 0); return g;
+}
+
+// put a hand on a point: arm 'L' or 'R', target in torso space (x right for L, y up from the hips, -z forward), pole = where the elbow points
+const rS = new THREE.Vector3(), rT = new THREE.Vector3(), rP = new THREE.Vector3(), rE = new THREE.Vector3(), rQ = new THREE.Quaternion(), rA = new THREE.Vector3(), rB = new THREE.Vector3();
+export function reachTo(ch, k, target, pole = null) {
+  const J = ch.userData.J, a = J['arm' + k], e = J['el' + k], l1 = 0.3, l2 = 0.31, sd = k === 'L' ? 1 : -1; rS.copy(a.position); rT.set(...target).sub(rS); const d = Math.min(Math.max(rT.length(), 0.12), l1 + l2 - 0.004); rT.normalize();
+  const b = Math.PI - Math.acos(Math.min(1, Math.max(-1, (l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2)))); e.rotation.x = b; rP.set(0, -l1 - l2 * Math.cos(b), -l2 * Math.sin(b)).normalize();
+  a.quaternion.setFromUnitVectors(rP, rT); rE.set(0, -1, 0).applyQuaternion(a.quaternion); rA.copy(rE).addScaledVector(rT, -rE.dot(rT)); rB.set(...(pole || [sd * 0.7, -0.8, 0.25])); rB.addScaledVector(rT, -rB.dot(rT));
+  if (rA.lengthSq() > 1e-6 && rB.lengthSq() > 1e-6) { rA.normalize(); rB.normalize(); const ang = Math.atan2(rE.crossVectors(rA, rB).dot(rT), rA.dot(rB)); a.quaternion.premultiply(rQ.setFromAxisAngle(rT, ang)); }
+}
+// a clock that really counts down to something in the story: small pill at the top
+export function countdown(ctx, left, t, { y = 178 } = {}) {
+  const hot = left <= 10, z = 1 + (hot ? 0.1 : 0.03) * Math.max(0, 1 - (1 - ((left - Math.floor(left)) || 0)) * 4), s = Math.max(0, Math.ceil(left)), txt = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  ctx.save(); ctx.translate(W / 2, y); ctx.scale(z, z); ctx.fillStyle = hot ? 'rgba(190,24,24,.95)' : 'rgba(8,14,20,.82)'; ctx.strokeStyle = hot ? '#fff' : 'rgba(255,255,255,.35)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.roundRect(-150, -52, 300, 104, 52); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffd23a'; ctx.save(); ctx.translate(-92, 0); ctx.rotate(hot ? Math.sin(t * 34) * 0.16 : 0); ctx.scale(0.95, 0.95); ctx.beginPath(); ctx.moveTo(-26, 18); ctx.quadraticCurveTo(-24, -30, 0, -32); ctx.quadraticCurveTo(24, -30, 26, 18); ctx.closePath(); ctx.fill(); ctx.fillRect(-32, 16, 64, 8); ctx.beginPath(); ctx.arc(0, 30, 8, 0, 7); ctx.fill(); ctx.restore();
+  ctx.font = '76px Anton, Impact, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText(txt, 38, 5); ctx.restore();
 }

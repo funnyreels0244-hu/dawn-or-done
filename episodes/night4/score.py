@@ -54,7 +54,11 @@ drone = (np.sin(2*np.pi*55*t) + 0.6*np.sin(2*np.pi*65.4*t + 0.3*np.sin(0.7*t)) +
 warm = (np.sin(2*np.pi*130.8*t) + 0.6*np.sin(2*np.pi*164.8*t) + 0.5*np.sin(2*np.pi*196*t) + 0.3*np.sin(2*np.pi*261.6*t)) * 0.07 * dawn
 out += drone + warm
 # hits
-whoosh(0.03, 0.3, 0.6); boom(0.0, 1.2); stab(0.04, 0.45); splash(0.12, 0.6); splash(0.28, 0.4)
+boom(0.0, 1.3); stab(0.04, 0.5); splash(0.1, 0.7); splash(0.45, 0.5); boom(at('open_water'), 0.8)
+ring_at = at('under_bench', 0.3); x = ring_at - 40                                   # the clock on screen ticks out loud, one tick a second, louder near zero
+while x < ring_at - 0.2:
+    if x > 0: left = ring_at - x; click(x, 0.3 if left > 10 else 0.75); tap(x, 0.05 if left > 10 else 0.16)
+    x += 1.0
 breath(at('hero_hush'), 0.6, 0.35); splash(at('ferry_wide', 0.2), 0.4)
 boom(at('eyes_up'), 0.7); k = K(1.2); add(at('eyes_up'), sum(np.sin(2*np.pi*f*k) * (np.sin(2*np.pi*9*k + f) > 0.6) * np.exp(-k*2) for f in (300, 410, 520)) * 0.08, 1)
 stab(at('ear_turn', 0.2), 0.45); whoosh(at('ear_turn', 0.25), 0.25, 0.4)
