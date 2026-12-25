@@ -22,7 +22,7 @@ FEEL = {
 }
 NAME = {'p': 'panic', 't': 'tense', 'w': 'whisper', 'd': 'dread', '-': None}
 def apply(night, lines):
-    if night not in FEEL: return
+    if night not in FEEL or sum('feel' in l for l in lines) >= len(lines) * .6: return   # a repaired night brings its own acting in script.json
     f, sc = FEEL[night]; assert len(f) == len(lines), f'{night}: {len(f)} feelings for {len(lines)} lines'
     for i, l in enumerate(lines):
         if NAME[f[i]] and 'feel' not in l: l['feel'] = NAME[f[i]]
