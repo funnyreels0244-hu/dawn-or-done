@@ -39,7 +39,7 @@ def tune(a, b, g, wob=0.02):
     while x < b: f = MEL[i % 12] * (1 + wob * np.sin(i * 1.9)); v = lp(bell(f), 0.22) + (lp(bell(f / 2, 1.4), 0.2)[:len(bell(f))] * 0.5 if i % 3 == 0 else 0); add(x, v * min(1, (b - x) / 0.5), g); x += 0.46; i += 1
 stopT = at('stop', 0.55); liftT = at('gate_lift')
 hum = (np.sin(2*np.pi*60*t) + 0.5*np.sin(2*np.pi*120*t) + 0.2*np.sin(2*np.pi*181*t)) * 0.03
-tens = env([(0, 1.3), (at('chase_far'), 1.3), (at('corner_dark'), 0.7), (at('stranger'), 0.8), (at('heads'), 1.2), (at('lace'), 1.7), (at('shoe_eaten', 1), 0.8), (at('gate'), 0.8), (at('shoes'), 1.3), (at('hero_shock'), 1.9), (at('they_come'), 2.0), (stopT, 2.0), (stopT + 0.05, 0.15), (liftT, 0.3), (at('snap_her'), 1.5), (at('pour_low', 1), 1.4), (at('walk_out'), 0.5), (at('duck'), 0.3), (at('dawn'), 0.4), (at('window_close'), 1.2), (D, 1.3)])
+tens = env([(0, 1.3), (at('chase_far'), 1.3), (at('corner_dark'), 0.7), (at('stranger'), 0.8), (at('heads'), 1.2), (at('lace'), 1.7), (at('shoe_eaten', 1), 0.8), (at('gate'), 0.8), (at('shoes'), 1.3), (at('hero_shock'), 1.9), (at('they_come'), 2.0), (stopT, 2.0), (stopT + 0.05, 0.15), (liftT, 0.3), (at('snap_her'), 1.5), (at('pour_low', 1), 1.4), (at('walk_out'), 0.5), (at('outside'), 0.3), (at('dawn'), 0.4), (at('window_close'), 1.2), (D, 1.3)])
 out += hum * np.minimum(1, tens) + (np.sin(2*np.pi*49*t) + 0.6*np.sin(2*np.pi*58.3*t + 0.3*np.sin(0.7*t)) + 0.35*np.sin(2*np.pi*73.4*t) + 0.25*np.sin(2*np.pi*98*t*(1+0.002*np.sin(0.3*t)))) * 0.07 * tens
 # opening: straight into the chase
 boom(0.0, 1.3); stab(0.03, 0.6); crowd(0.0, at('past_side'), 0.42, 0.5, 40); crowd(at('past_side'), at('chase_far'), 0.5, 0.42, 40); crowd(at('chase_far'), at('corner', 0.95), 0.4, 0.1, 30)
@@ -49,7 +49,8 @@ def pulse(a, b, g=0.5, bpm=152):
 pulse(0, at('corner', 0.5), 0.6); boom(at('pack_pass'), 0.8); stab(at('still_hero'), 0.45); breath(at('still_hero', 0.3), 0.7, 0.35); whoosh(at('past_eyes', 0.4), 0.7, 0.7)
 clack(at('corner_dark') + 0.02, 0.5); k = K(0.7); add(at('corner_dark'), bp(R.standard_normal(len(k)), 1500, 5) * np.exp(-k*3) * 0.5, 0.6); boom(at('corner_dark', 0.1), 0.7, 44, 2)
 tune(at('corner_dark', 0.35), at('esc_on', 0.2), 0.11); breath(at('stranger'), 0.5, 0.2)
-for f in (0.12, 0.3, 0.46, 0.62): click(at('badge', f), 0.18, 1500)
+k = K(at('badge', 0.75) - at('badge', 0.05)); add(at('badge', 0.05), bp(R.standard_normal(len(k)), 2600, 7) * (0.6 + 0.4*np.sin(2*np.pi*31*k)) * np.minimum(1, k*30) * np.minimum(1, (k[-1] - k)*20), 0.5)   # chalk
+clack(at('corner_dark', 0.8), 0.25); snap(at('her_rule', 0.1), 0.25); snap(at('her_rule', 0.45), 0.25)
 x = at('walk_wide')
 while x < at('look_back'): click(x, 0.25, 700); thud(x, 0.12); x += 0.62
 for f in (0.12, 0.3, 0.5): snap(at('heads', f), 0.5)
@@ -63,8 +64,12 @@ while beat_t < at('shoe_eaten'): beat(beat_t, 0.8); beat_t += 60 / 112
 breath(at('pull_face', 0.2), 0.7, 0.35); k = K(0.5); add(at('shoe_off', 0.4), bp(R.standard_normal(len(k)), 700, 4) * np.sin(np.pi*k/0.5) * 0.5, 0.5); k = K(0.6); add(at('shoe_eaten', 0.4), bp(R.standard_normal(len(k)), 260, 5) * (0.5 + 0.5*np.sign(np.sin(2*np.pi*17*k))) * 1.6 * np.exp(-k*2), 0.7); thud(at('shoe_eaten', 0.7), 0.8)
 # the gate, the shoes, the lie
 tune(at('gate'), at('shoes'), 0.09, 0.04); boom(at('gate'), 0.5); stab(at('shoes'), 0.5, (220, 233, 311, 330)); boom(at('shoes'), 0.7)
-for i in range(6): clack(at('shoes', 0.1 + i * 0.14), 0.3)
-boom(at('shoes_close'), 0.6, 44); click(at('gate_eye', 0.15), 0.4, 2200); click(at('gate_eye', 0.55), 0.4, 2200); stab(at('her_smile', 0.35), 0.45, (208, 220, 294, 311)); boom(at('her_close'), 0.6); stab(at('hero_shock'), 0.6)
+for i in range(5): clack(at('shoes', 0.1 + i * 0.17), 0.3)
+thud(at('shoe_down', 0.6), 0.9); click(at('shoe_down', 0.6), 0.4, 700)
+def motor(a, b, g=0.5, f0=58, f1=14): k = K(b - a); add(a, (np.sin(2*np.pi*(f0 + f1*np.minimum(1, k))*k) * 0.5 + bp(R.standard_normal(len(k)), 900, 6) * (0.5 + 0.5*np.sin(2*np.pi*13*k)) * 0.9) * np.minimum(1, k*4) * np.minimum(1, (k[-1] - k) * 4), g)
+thud(at('gate_two', 0.12), 0.8); thud(at('gate_two', 0.62), 0.8)
+crowd(at('gate_eye'), at('gate_eye', 1), 0.35, 0.5, 40); motor(at('gate_eye', 0.1), at('gate_short', 0.1), 0.45); thud(at('gate_short', 0.42), 1.3); boom(at('gate_short', 0.42), 0.8, 46, 1.2); clack(at('gate_short', 0.42), 0.4)
+boom(at('shoes_close'), 0.6, 44); click(at('gate_eye', 0.05), 0.4, 2200); stab(at('her_smile', 0.35), 0.45, (208, 220, 294, 311)); boom(at('her_close'), 0.6); stab(at('hero_shock'), 0.6)
 whoosh(at('shove', 0.35), 0.3, 0.9); thud(at('shove', 0.4), 1.1)
 for f in (0.15, 0.45, 0.75): thud(at('stumble', f), 0.5); click(at('stumble', f), 0.3, 700)
 for f in (0.12, 0.2, 0.3): snap(at('heads_snap', f), 0.75)
@@ -77,10 +82,11 @@ breath(at('inch_side', 0.2), 0.8, 0.15)
 k = K(at('pour') - liftT); add(liftT, (np.sin(2*np.pi*(58 + 14*np.minimum(1, k))*k) * 0.5 + bp(R.standard_normal(len(k)), 900, 6) * (0.5 + 0.5*np.sin(2*np.pi*13*k)) * 0.9) * np.minimum(1, k*4) * np.minimum(1, (k[-1] - k) * 2), 0.5); thud(liftT, 0.7)
 x = at('she_runs')
 while x < at('snap_her'): thud(x, 0.45); click(x, 0.35, 900); x += 0.21
-snap(at('she_runs', 0.5), 0.5); snap(at('snap_her', 0.05), 0.9); snap(at('snap_her', 0.3), 0.7); boom(at('snap_her', 0.05), 1.2); stab(at('snap_her', 0.05), 0.7)
-crowd(at('snap_her', 0.7), at('pour_low', 0.6), 0.4, 0.7, 46); crowd(at('pour_low', 0.6), at('pour_low', 1), 0.6, 0.1, 40); pulse(at('snap_her', 0.7), at('pour_low', 0.8), 0.6, 160); whoosh(at('pour', 0.5), 0.8, 0.8)
-tune(at('walk_out', 0.1), at('duck', 0.2), 0.09, 0.05); x = at('walk_out', 0.1); i = 0
-while x < at('duck'): (click(x, 0.28, 700) if i % 2 else thud(x, 0.18)); x += 0.5; i += 1
+click(at('gate_drop', 0.3), 0.4, 1200); snap(at('snap_her', 0.3), 1.0); snap(at('snap_her', 0.42), 0.8); boom(at('snap_her', 0.32), 1.2); stab(at('snap_her', 0.32), 0.7)
+motor(at('gate_full', 0.02), at('walk_out', 0.2), 0.45, 62, 18); thud(at('walk_out', 0.2), 0.7)
+crowd(at('snap_wide', 0.7), at('pour_low', 0.6), 0.4, 0.7, 46); crowd(at('pour_low', 0.6), at('pour_low', 1), 0.6, 0.1, 40); pulse(at('snap_wide', 0.3), at('pour_low', 0.8), 0.6, 160); whoosh(at('pour', 0.5), 0.8, 0.8)
+tune(at('walk_out', 0.1), at('outside', 0.9), 0.09, 0.05); x = at('walk_out', 0.1); i = 0
+while x < at('dawn'): (click(x, 0.28, 700) if i % 2 else thud(x, 0.18)); x += 0.5; i += 1
 k = K(at('window_close') - at('dawn')); add(at('dawn'), (np.sin(2*np.pi*196*k) + 0.6*np.sin(2*np.pi*246.9*k) + 0.5*np.sin(2*np.pi*293.7*k)) * np.minimum(1, k) * np.minimum(1, (k[-1] - k) * 1.5) * 0.09, 0.8)
 def chirp(a, g=0.12): k = K(0.3); f = 2100 - 900*k/0.3 + 300*np.sin(2*np.pi*14*k); add(a, np.sin(2*np.pi*np.cumsum(f)/SR) * np.sin(np.pi*k/0.3), g)
 chirp(at('dawn', 0.3)); chirp(at('dawn', 0.8), 0.09)
