@@ -27,6 +27,7 @@ YouTube's curve for Night 1 falls almost twice as far between 4 and 12 s as in t
 - `python3 opening.py <frames dir or mp4>`: frame 0 readable, movement in 0.3 s, first second keeps moving, no unsafe flashing.
 - `node sweep.js episodes/nightN/scene.js /tmp/sweep.jpg` before EVERY build: each shot at its start, middle and end on one sheet. Look at all of it. It finds a camera that flies through somebody, which stills and scan.js miss (Night 6, 0.6 s inside a hat).
 - `node flash.js episodes/nightN/scene.js`: tests the WHOLE night for unsafe flashing on small frames, here, before the cloud build. About 3 minutes. Add from and to seconds for one part (`... scene.js 20 23`) after a fix. A FAIL means don't dispatch. It would have caught all three builds that died on 24 Dec.
+- `bash precheck.sh nightN`: the last thing before EVERY commit: rules, first 1.5 s and flashing in one go. Run it again after any change to scene.js, even a small one. On 25 Dec two late changes killed two Night 8 builds.
 - `node scan.js episodes/nightN/scene.js`: finds black frames (a camera inside a wall).
 
 - `python3 listen.py nightN_master.mp4 episodes/nightN/timeline.json` on the FINISHED video: a speech recognizer writes down what it hears. Read every LOOK line; wrong or missing real words mean viewers won't catch them either. Setup is at the top of the file.
@@ -62,7 +63,7 @@ Fix everything with a "no" before the build.
 ## Steps
 1. Step 0 above.
 2. script.json, `python3 episodes/make_voice.py episodes/nightN <voice model folder>`, check.py.
-3. All shots, `node qa.js episodes/nightN/scene.js /tmp/q`, full-size stills, sweep.js, scan.js, flash.js.
+3. All shots, `node qa.js episodes/nightN/scene.js /tmp/q`, full-size stills, sweep.js, scan.js, then `bash precheck.sh nightN` last.
 4. score.py (own synth). Run it once before committing: a renamed shot breaks it.
 5. Commit, then dispatch `episode.yml` with {"night":"nightN"}. Six machines render at once, about 20 minutes.
 6. It banks: branch media: `media/nightN_upload.mp4` (under 3.8 MB, only for uploads through Chrome), stills and captions. Release `masters`: `nightN_master.mp4`, FULL QUALITY. **YouTube always gets the master.**
