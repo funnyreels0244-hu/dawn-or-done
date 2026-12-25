@@ -35,7 +35,6 @@ const face = (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z));
 const breath = t => Math.sin(t * 4.5) * 0.015;
 const signT = (lines, bg, fg, size, w2 = 512, h2 = 256) => (x, w, h) => { x.fillStyle = bg; x.fillRect(0, 0, w, h); x.fillStyle = fg; x.font = `${size}px Anton`; x.textAlign = 'center'; x.textBaseline = 'middle'; lines.forEach((s, i) => x.fillText(s, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size * 1.1 + size * 0.05)); };
 
-// ---------- sky ----------
 const skyTex = stops => canvasTex(8, 512, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); stops.forEach(([o, c]) => g.addColorStop(o, c)); x.fillStyle = g; x.fillRect(0, 0, w, h); });
 const skyN = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 16), new THREE.MeshBasicMaterial({ map: skyTex([[0, '#03070c'], [0.3, '#0a1a20'], [0.46, '#16323a'], [0.5, '#1d4044'], [0.53, '#0c1d20'], [1, '#0c1d20']]), side: THREE.BackSide, fog: false, depthWrite: false }));
 const skyD = new THREE.Mesh(new THREE.SphereGeometry(590, 32, 16), new THREE.MeshBasicMaterial({ map: skyTex([[0, '#46598a'], [0.3, '#9a8ab2'], [0.44, '#f0a890'], [0.5, '#ffd29a'], [0.54, '#c7aa9c'], [1, '#c7aa9c']]), side: THREE.BackSide, fog: false, depthWrite: false, transparent: true, opacity: 0 }));
@@ -45,14 +44,12 @@ const stars = new THREE.Points(starG, new THREE.PointsMaterial({ color: 0xcfe6e0
 const moonD = plane(1, 1, 256, 256, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, '#f6fff8'); g.addColorStop(0.36, '#dcefe6'); g.addColorStop(0.42, 'rgba(200,230,220,.4)'); g.addColorStop(1, 'rgba(150,200,190,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); }, { transparent: true, fog: false, depthWrite: false, blending: THREE.AdditiveBlending }); moonD.scale.setScalar(70); scene.add(moonD);
 const MOONDIR = new THREE.Vector3(-0.7, 0.32, 0.62).normalize();
 
-// ---------- water ----------
 const wT = canvasTex(512, 512, x => { x.fillStyle = '#143438'; x.fillRect(0, 0, 512, 512); const q = rng(4); x.lineCap = 'round'; for (let i = 0; i < 420; i++) { const y = q() * 512, xx = q() * 512, r = 8 + q() * 22, a = q() * PI * 2; x.strokeStyle = q() > 0.45 ? 'rgba(120,200,190,.34)' : 'rgba(4,16,18,.5)'; x.lineWidth = 2 + q() * 2.5; for (const [ox, oy] of [[0, 0], [512, 0], [-512, 0], [0, 512], [0, -512]]) { x.beginPath(); x.arc(xx + ox, y + oy, r, a, a + 1.4 + q() * 0.4); x.stroke(); } } });
 wT.wrapS = wT.wrapT = THREE.RepeatWrapping; wT.repeat.set(110, 110);
 const waterM = toon(0xffffff, { map: wT });
 const water = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), waterM); water.rotation.x = -PI / 2; scene.add(water);
 const moonPath = new THREE.Mesh(new THREE.PlaneGeometry(6, 140), new THREE.MeshBasicMaterial({ map: canvasTex(64, 512, (x, w, h) => { x.clearRect(0, 0, w, h); const q = rng(6); for (let i = 0; i < 420; i++) { const y = q() * h, a = 1 - y / h, sp = (6 + q() * 24) * (0.5 + a * 0.6); x.fillStyle = `rgba(210,250,240,${0.1 + 0.3 * a * q()})`; x.beginPath(); x.ellipse(w / 2 + (q() - 0.5) * sp, y, 2 + q() * 7 * (0.4 + a), 0.8 + q() * 0.7, 0, 0, 7); x.fill(); } }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
 moonPath.rotation.x = -PI / 2; moonPath.position.y = 0.02; scene.add(moonPath);
-// foam / wake marks (V shapes and churn), instanced
 const vT = canvasTex(128, 128, x => { x.clearRect(0, 0, 128, 128); x.strokeStyle = 'rgba(230,255,250,.9)'; x.lineWidth = 7; x.lineCap = 'round'; x.beginPath(); x.moveTo(64, 10); x.lineTo(12, 120); x.moveTo(64, 10); x.lineTo(116, 120); x.stroke(); x.fillStyle = 'rgba(230,255,250,.7)'; x.beginPath(); x.arc(64, 14, 10, 0, 7); x.fill(); });
 const vG = new THREE.PlaneGeometry(1, 1); vG.rotateX(-PI / 2); vG.translate(0, 0, 0.5);
 const NW = 320; const wakes = new THREE.InstancedMesh(vG, new THREE.MeshBasicMaterial({ map: vT, transparent: true, depthWrite: false, opacity: 0.32, fog: true }), NW); wakes.frustumCulled = false; scene.add(wakes);
@@ -64,7 +61,6 @@ const wAdd = (x, z, ry, len, wid = 1) => { if (wn >= NW) return; dmy.position.se
 const fAdd = (x, z, s, r = 0) => { if (fn >= NF) return; dmy.position.set(x, 0.04, z); dmy.rotation.set(0, r, 0); dmy.scale.set(s, 1, s); dmy.updateMatrix(); foam.setMatrixAt(fn++, dmy.matrix); };
 const ripple = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48), new THREE.MeshBasicMaterial({ color: 0xdff6f0, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide })); ripple.rotation.x = -PI / 2; scene.add(ripple);
 
-// ---------- the ferry ----------
 const ferry = new THREE.Group(); scene.add(ferry);
 const hs = new THREE.Shape(); hs.moveTo(-7.5, -2.8); hs.lineTo(5.0, -2.8); hs.quadraticCurveTo(7.9, -2.5, 8.7, 0); hs.quadraticCurveTo(7.9, 2.5, 5.0, 2.8); hs.lineTo(-7.5, 2.8); hs.lineTo(-7.5, -2.8);
 const hullG = new THREE.ExtrudeGeometry(hs, { depth: 2.0, bevelEnabled: false, curveSegments: 14 }); hullG.rotateX(-PI / 2); hullG.translate(0, -0.8, 0);
@@ -76,36 +72,29 @@ const hullM = toon(0x22324a, { surf: 0.4, seam: 1.8 }), deckM = toon(0xffffff, {
 const railM = toon(0xd9d6cc), postM = toon(0x9aa3a6);
 const rail = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0); const r = box(L, 0.07, 0.07, railM, 0.012); add(r, (x0 + x1) / 2, 2.15, (z0 + z1) / 2, a, ferry); const r2 = box(L, 0.05, 0.05, railM, 0.01); add(r2, (x0 + x1) / 2, 1.7, (z0 + z1) / 2, a, ferry); for (let i = 0; i <= Math.floor(L / 1.3); i++) { const f = i / Math.max(1, Math.floor(L / 1.3)); add(box(0.06, 0.95, 0.06, postM, 0.01), lerp(x0, x1, f), 1.67, lerp(z0, z1, f), 0, ferry); } };
 rail(-7.4, -2.72, 5.0, -2.72); rail(-7.4, 2.72, 5.0, 2.72); rail(-7.4, -2.72, -7.4, -0.5); rail(-7.4, 0.5, -7.4, 2.72); rail(5.0, -2.72, 7.8, -1.2); rail(5.0, 2.72, 7.8, 1.2); rail(7.8, -1.2, 8.3, 0); rail(7.8, 1.2, 8.3, 0);
-// cabin: walls with real window gaps so we can look in and out
 const wallM = toon(0xe4dccb, { surf: 0.22, seam: 1.15 }), trimM = toon(0x2f7f7a), inM = toon(0x8fb2a8);
 const glassM = new THREE.MeshBasicMaterial({ color: 0x9fd6d0, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide });
 const WX = [-4, -2.4, -0.8, 0.8, 2.4, 4];
 for (const s of [-1, 1]) { const z = s * 2.2; add(box(8.1, 0.9, 0.1, wallM), 0, 1.65, z, 0, ferry); add(box(8.1, 0.08, 0.14, trimM, 0.01), 0, 2.12, z, 0, ferry); add(box(8.1, 0.32, 0.1, wallM), 0, 3.44, z, 0, ferry); for (const x of WX) add(box(0.16, 1.2, 0.12, trimM, 0.012), x, 2.7, z, 0, ferry);
   const g = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.2), glassM); g.position.set(0, 2.7, z); ferry.add(g); }
-// front wall
 add(box(0.1, 0.9, 4.5, wallM), 4.02, 1.65, 0, 0, ferry); add(box(0.1, 0.32, 4.5, wallM), 4.02, 3.44, 0, 0, ferry); for (const z of [-2.2, -0.75, 0.75, 2.2]) add(box(0.12, 1.2, 0.16, trimM, 0.012), 4.02, 2.7, z, 0, ferry);
 { const g = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.2), glassM); g.position.set(4.02, 2.7, 0); g.rotation.y = PI / 2; ferry.add(g); }
-// back wall with a door
 for (const s of [-1, 1]) add(box(0.1, 2.4, 1.7, wallM), -4.02, 2.4, s * 1.35, 0, ferry);
 add(box(0.1, 0.42, 1.0, wallM), -4.02, 3.39, 0, 0, ferry);
 const doorP = new THREE.Group(); add(doorP, -4.02, 1.2, -0.5, 0, ferry);
 { const d = box(0.07, 2.0, 1.0, toon(0xcfc6b2), 0.014); d.position.set(0, 1.0, 0.5); doorP.add(d); const wdw = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshBasicMaterial({ color: 0x3a4a48 })); wdw.rotation.y = -PI / 2; wdw.position.set(-0.04, 1.62, 0.5); doorP.add(wdw);
   const sign = plane(0.78, 0.98, 400, 500, (x, w, h) => { x.fillStyle = '#f4efe0'; x.fillRect(0, 0, w, h); x.fillStyle = '#b8241c'; x.fillRect(0, 0, w, 96); x.fillStyle = '#fff'; x.font = '70px Anton'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('NOTICE', w / 2, 52); x.fillStyle = '#16202a'; x.font = '64px Anton'; ['NO TALKING', 'NO PHONES', 'NO SHOES'].forEach((s, i) => x.fillText(s, w / 2, 160 + i * 82)); x.fillStyle = '#b8241c'; x.font = '46px Anton'; x.fillText('CROSSING: 40 MIN', w / 2, 430); x.strokeStyle = '#16202a'; x.lineWidth = 8; x.strokeRect(4, 4, w - 8, h - 8); });
   sign.rotation.y = -PI / 2; sign.position.set(-0.045, 1.05, 0.5); doorP.add(sign); doorP.userData.sign = sign; }
-// roof, mast, lamp
 add(box(8.5, 0.18, 4.9, toon(0xb9b8ac, { surf: 0.45, seam: 1.6 }), 0.03), 0, 3.69, 0, 0, ferry); add(box(8.52, 0.1, 4.92, trimM, 0.0), 0, 3.6, 0, 0, ferry);
 add(box(2.2, 1.1, 2.6, toon(0xc9c6b8, { surf: 0.4 })), 2.6, 4.33, 0, 0, ferry); { const g = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.5), new THREE.MeshBasicMaterial({ color: 0x24403e })); g.rotation.y = PI / 2; g.position.set(3.72, 4.45, 0); ferry.add(g); }
 add(box(0.12, 2.6, 0.12, postM), 1.8, 5.2, 0, 0, ferry); const mastL = glowSprite(0xfff2d0, 1.6); add(mastL, 1.8, 6.55, 0, 0, ferry);
 const redL = glowSprite(0xff3020, 1.1); add(redL, 5.0, 2.3, -2.75, 0, ferry); const grnL = glowSprite(0x30ff80, 1.1); add(grnL, 5.0, 2.3, 2.75, 0, ferry);
 add(box(0.1, 1.9, 0.1, postM), -7.2, 2.15, -2.4, 0, ferry); add(box(0.6, 0.08, 0.08, postM), -7.0, 3.1, -2.4, 0, ferry); const sternG = glowSprite(0xffc070, 1.6); add(sternG, -6.75, 3.0, -2.4, 0, ferry);
-// ceiling light panels
 const panelM = new THREE.MeshBasicMaterial({ color: 0xffe8c0 });
 for (const x of [-2.6, 0, 2.6]) add(new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.05, 0.5), panelM), x, 3.56, 0, 0, ferry);
-// benches in rows, facing the bow (+x)
 const ROWS = [-3.0, -1.6, -0.2, 1.2];
 const seatM = toon(0x3f6f8a), legM = toon(0x2a2f36);
 for (const x of ROWS) for (const s of [-1, 1]) { const zc = s * 1.32; add(box(0.52, 0.08, 1.5, seatM, 0.012), x, 1.64, zc, 0, ferry); add(box(0.08, 0.55, 1.5, seatM, 0.012), x - 0.25, 1.95, zc, 0, ferry); for (const dz of [-0.62, 0.62]) add(box(0.05, 0.42, 0.05, legM, 0.008), x, 1.41, zc + dz, 0, ferry); }
-// console + lever + gauges
 const con = new THREE.Group(); add(con, 3.62, 1.2, -1.45, 0, ferry);
 { con.add(P(box(0.55, 1.0, 1.0, toon(0x3a4a50)), 0, 0.5, 0)); const top = box(0.6, 0.06, 1.05, toon(0x22282c), 0.01); top.position.set(-0.05, 1.02, 0); top.rotation.z = 0.35; con.add(top);
   const lever = new THREE.Group(); lever.position.set(-0.1, 1.08, 0.3); con.add(lever); const lv = ol(new THREE.CylinderGeometry(0.025, 0.025, 0.35, 8), toon(0x1a1a1a), 0.008); lv.position.y = 0.17; lever.add(lv); const kn = ol(new THREE.SphereGeometry(0.06, 12, 8), toon(0xc8322a), 0.008); kn.position.y = 0.36; lever.add(kn); con.userData.lever = lever;
@@ -113,17 +102,16 @@ const con = new THREE.Group(); add(con, 3.62, 1.2, -1.45, 0, ferry);
   const gp = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.2), new THREE.MeshBasicMaterial({ map: gT })); gp.rotation.y = -PI / 2; gp.rotation.x = 0; gp.position.set(-0.283, 0.78, -0.12); con.add(gp); con.userData.gauge = gp.material;
   const nd = new THREE.Group(); nd.position.set(-0.29, 0.705, -0.22); con.add(nd); const nm = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.08, 0.006), new THREE.MeshBasicMaterial({ color: 0xc8322a })); nm.position.y = 0.04; nd.add(nm); con.userData.needle = nd;
   const leds = []; for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), new THREE.MeshBasicMaterial({ color: [0x40ff70, 0x40ff70, 0xffc030, 0x40ff70][i] })); m.position.set(-0.285, 0.95, -0.32 + i * 0.1); con.add(m); leds.push(m); } con.userData.leds = leds; }
-// life ring on the back wall, and the loose one that gets thrown
 const ringT = canvasTex(256, 32, (x, w, h) => { x.fillStyle = '#ff6a1a'; x.fillRect(0, 0, w, h); x.fillStyle = '#f4f0e6'; for (let i = 0; i < 4; i++) x.fillRect(i * 64 + 20, 0, 24, h); });
 const ringGeo = new THREE.TorusGeometry(0.36, 0.1, 12, 32);
 const mkRing = () => { const g = new THREE.Group(); const r = ol(ringGeo, toon(0xffffff, { map: ringT }), 0.014); g.add(r); const rope = ol(new THREE.TorusGeometry(0.36, 0.015, 6, 32), toon(0xe8dcb8), 0.006); rope.scale.setScalar(1.0); rope.position.z = 0.09; g.add(rope); return g; };
 const wallRing = mkRing(); wallRing.rotation.y = PI / 2; add(wallRing, -4.12, 2.45, 1.32, PI / 2, ferry);
 const looseRing = mkRing(); scene.add(looseRing); looseRing.visible = false;
-const loosePhone = new THREE.Group(); { const b = box(0.08, 0.012, 0.16, toon(0x15181c), 0.006); loosePhone.add(b); const s = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.145), new THREE.MeshBasicMaterial({ color: 0xffffff, map: canvasTex(256, 512, (x, w, h) => { x.fillStyle = '#e9f4ff'; x.fillRect(0, 0, w, h); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#10202e'; x.font = '116px Anton'; x.fillText('12:00', w / 2, 130); x.fillStyle = '#e8372a'; x.beginPath(); x.roundRect(20, 240, w - 40, 130, 28); x.fill(); x.fillStyle = '#fff'; x.font = '70px Anton'; x.fillText('ALARM', w / 2, 308); }) })); s.rotation.x = -PI / 2; s.position.y = 0.008; loosePhone.add(s); loosePhone.userData.scr = s.material; } scene.add(loosePhone); loosePhone.visible = false;
+const loTex = txt => canvasTex(256, 512, (x, w, h) => { x.fillStyle = '#e9f4ff'; x.fillRect(0, 0, w, h); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#10202e'; x.font = '116px Anton'; x.fillText(txt, w / 2, 130); x.fillStyle = '#e8372a'; x.beginPath(); x.roundRect(20, 240, w - 40, 130, 28); x.fill(); x.fillStyle = '#fff'; x.font = '70px Anton'; x.fillText('ALARM', w / 2, 308); }); const LO_A = loTex('11:59'), LO_B = loTex('12:00');
+const loosePhone = new THREE.Group(); { const b = box(0.08, 0.012, 0.16, toon(0x15181c), 0.006); loosePhone.add(b); const s = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.145), new THREE.MeshBasicMaterial({ color: 0xffffff, map: LO_B })); s.rotation.x = -PI / 2; s.position.y = 0.008; loosePhone.add(s); loosePhone.userData.scr = s.material; } scene.add(loosePhone); loosePhone.visible = false;
 const phoneGlow = glowSprite(0xdff0ff, 2.4); scene.add(phoneGlow);
 const shoes = new THREE.Group(); { const q = rng(77), C = [0x16181d, 0xb8322a, 0xe8e0cc, 0x3a5a8a, 0x6a4a2a, 0x2a6a4a, 0x16181d, 0xd9a233, 0x8a3a6a, 0x4a4a4a, 0x16181d]; C.forEach((c, i) => { for (const dz of [-0.08, 0.08]) { const sh = box(0.27, 0.09, 0.12, toon(c), 0.01); sh.position.set((q() - 0.5) * 0.05, 0.045, -1.9 + i * 0.36 + dz); sh.rotation.y = (q() - 0.5) * 0.3; shoes.add(sh); } }); } add(shoes, -3.7, 1.2, 0, 0); shoes.visible = false;
 
-// ---------- mainland pier (start) ----------
 const pier = new THREE.Group(); scene.add(pier);
 const plankM = toon(0x6e5946, { surf: 0.4, plank: 0.24 }), pileM = toon(0x2e2620);
 pier.add(P(box(14, 0.22, 3.2, plankM, 0.03), -29, 1.0, 0)); for (let x = -35; x <= -22.5; x += 2.5) for (const z of [-1.5, 1.5]) pier.add(P(ol(new THREE.CylinderGeometry(0.16, 0.16, 2.6, 8), pileM, 0.02), x, -0.1, z));
@@ -132,7 +120,6 @@ pier.add(P(box(30, 2.4, 60, toon(0x1a2622), 0.04), -51, 0.6, 0)); pier.add(P(box
 const pierL = new THREE.PointLight(0xffb060, 0, 16, 1.1); pierL.position.set(-23, 4.2, 1.4); scene.add(pierL);
 { const q = rng(31); for (let i = 0; i < 22; i++) { const h = 3 + q() * 7, c = new THREE.Mesh(new THREE.ConeGeometry(1.4 + q(), h, 7), new THREE.MeshBasicMaterial({ color: 0x07110f })); c.position.set(-40 - q() * 18, 1.8 + h / 2, -22 + i * 2.1); pier.add(c); } }
 
-// ---------- the island (far away, then the dock at dawn) ----------
 const island = new THREE.Group(); scene.add(island);
 const isM = toon(0x2c3a2e, { fog: false });
 island.add(P(new THREE.Mesh(new THREE.SphereGeometry(30, 24, 10, 0, PI * 2, 0, PI / 2), isM), 62, -2, 0)); island.children[0].scale.set(1.0, 0.36, 1.25);
@@ -147,7 +134,6 @@ const idock = new THREE.Group(); island.add(idock); idock.add(P(box(28, 0.22, 2.
 for (const x of [8, 16, 24]) { idock.add(P(box(0.12, 2.6, 0.12, postM), x, 2.45, -5.8)); }
 const ISL_FAR = [150, 0, -30], ISL_NEAR = [0, 0, 0];
 
-// ---------- the swimmers: instanced heads (eyes, weed-hair), wading bodies, hands ----------
 function merge(parts) { const pos = [], nor = [], col = []; for (const [g0, c, m] of parts) { const g = (g0.index ? g0.toNonIndexed() : g0.clone()).applyMatrix4(m); const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); col.push(c.r, c.g, c.b); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g; }
 const Mx = (x, y, z, rx = 0, ry = 0, rz = 0, s = [1, 1, 1]) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(...s));
@@ -173,7 +159,6 @@ let hn = 0, bn = 0, hdn = 0;
 function hAdd(x, y, z, ry, s = 1, tilt = 0) { if (hn >= NH) return; dmy.position.set(x, y, z); dmy.rotation.set(tilt, ry, 0, 'YXZ'); dmy.scale.setScalar(s); dmy.updateMatrix(); for (const m of [hBody, hOut, hEye]) m.setMatrixAt(hn, dmy.matrix); hn++; }
 function bAdd(x, y, z, ry, rx = 0, rz = 0) { if (bn >= NB) return; dmy.position.set(x, y, z); dmy.rotation.set(rx, ry, rz, 'YXZ'); dmy.scale.setScalar(1); dmy.updateMatrix(); for (const m of [bBody, bOut, bEye]) m.setMatrixAt(bn, dmy.matrix); bn++; }
 function hdAdd(x, y, z, ry, roll = 0, s = 1) { if (hdn >= NHD) return; dmy.position.set(x, y, z); dmy.rotation.set(0, ry, roll, 'YXZ'); dmy.scale.setScalar(s); dmy.updateMatrix(); for (const m of [hdBody, hdOut]) m.setMatrixAt(hdn, dmy.matrix); hdn++; }
-// a field of heads in an annulus around (cx,cz). o.look: [x,z] they face; o.turn: 0..1 blend from idle to facing; o.sub: how far under
 function hRing(cx, cz, r0, r1, n, seed, t, o = {}) { const q = rng(seed); for (let i = 0; i < n; i++) { const a = q() * PI * 2, r = r0 + (r1 - r0) * Math.sqrt(q()), ph = q() * 6.28, s = 0.92 + q() * 0.16, idle = q() * 6.28; let x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
   if (o.pull) { const tx = o.pull[0], tz = o.pull[1], k = clamp(o.pull[2] * (0.75 + q() * 0.5)); const d = Math.hypot(tx - x, tz - z), stop = Math.min(d, (o.pull[3] ?? 2.2) + q() * 2.5); x = lerp(x, tx - (tx - x) / Math.max(0.01, d) * stop, k); z = lerp(z, tz - (tz - z) / Math.max(0.01, d) * stop, k); }
   let ry = idle + Math.sin(t * 0.4 + ph) * 0.3; if (o.look) { const f = face(x, z, o.look[0], o.look[1]) + (q() - 0.5) * 0.3, k = clamp((o.turn ?? 1) * (1.4 - q() * 0.5)); ry = lerp(ry, f + Math.round((ry - f) / (2 * PI)) * 2 * PI, k); }
@@ -181,7 +166,6 @@ function hRing(cx, cz, r0, r1, n, seed, t, o = {}) { const q = rng(seed); for (l
   if (o.wake) wAdd(x, z, ry, o.wake * (0.8 + q() * 0.5), 0.9); } }
 const heads = (list, t) => list.forEach(([x, z, ry, sub = 0, s = 1, tl = 0], i) => hAdd(x, Math.sin(t * 1.6 + i) * 0.04 - sub, z, ry, s, tl + Math.sin(t * 1.1 + i * 2) * 0.05));
 
-// close-up swimmers: jointed adults with blank white eyes and weed hair. No gore.
 function swimmer(i) { const g = person({ top: [0x34433f, 0x403a44][i], legs: 0x252c30, hair: 0x1c3326, skin: '#86a6a0' }); const J = g.userData.J; const hm = J.head.children[0].userData.body.material; hm.map = swFace; hm.needsUpdate = true;
   const em = new THREE.MeshBasicMaterial({ color: 0xe6fff8, fog: false }); for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), em); e.position.set(s * 0.058, 0.0, -0.2); J.head.add(e); }
   for (let k = 0; k < 7; k++) { const a = PI * 0.1 + PI * 1.8 * k / 6, st = ol(new THREE.CapsuleGeometry(0.022, 0.34, 3, 6), toon(0x1c3326), 0.006); st.position.set(Math.cos(a) * 0.2, -0.1, Math.sin(a) * 0.19 + 0.04); st.rotation.z = -Math.cos(a) * 0.25; J.head.add(st); }
@@ -189,7 +173,6 @@ function swimmer(i) { const g = person({ top: [0x34433f, 0x403a44][i], legs: 0x2
 const SW = [0, 1].map(swimmer);
 const swAt = (i, x, y, z, ry, p) => { const c = SW[i]; c.visible = true; c.position.set(x, y, z); c.rotation.set(0, ry, 0); c.pose(p); };
 
-// ---------- cast ----------
 const posePlus = (ch, p) => { ch.pose(p); const J = ch.userData.J; for (const k of ['armL', 'armR']) { J[k].rotation.y = 0; } J.armR.rotation.z = -0.13 + (p.inR || 0); J.armL.rotation.z = 0.13 - (p.inL || 0); if (p.hush) reachTo(ch, 'R', [0.02, 0.71 + (p.headX || 0) * -0.05, -0.27], [-0.5, -1, -0.1]); if (p.toR) reachTo(ch, 'R', p.toR, p.poleR); if (p.toL) reachTo(ch, 'L', p.toL, p.poleL); };
 const hero = person({ top: 0x41608f, legs: 0x2a2e3a, hair: 0x3a2414, skin: '#c08a64', jacket: 0xd9d2c0, hairStyle: 'under' }); scene.add(hero); const HJ = hero.userData.J;
 { const knit = canvasTex(256, 64, (x, w, h) => { x.fillStyle = '#8e2a2e'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(0,0,0,.22)'; for (let i = 0; i < w; i += 10) x.fillRect(i, 0, 4, h); }); knit.wrapS = THREE.RepeatWrapping;
@@ -217,10 +200,8 @@ const heroSeat = (t, mood, p = {}) => at(hero, HERO_SEAT[0] - 0.05, HERO_SEAT[1]
 const deckFront = (t, mood, p = {}) => at(deck, 3.05, -1.0, BACK, mood, { armL: 0.3, armR: 0.3, y: breath(t), ...p });
 const hideCast = () => { hero.visible = deck.visible = false; PAX.forEach(p => p.visible = false); SW.forEach(s => s.visible = false); };
 
-// where the thrown ring floats, and where it is seen at dawn
 const RING = [-24, 12], RING_D = [-40, -40];
 const START_SET = ['pocket', 'open_water', 'hero_hush', 'ferry_wide', 'eyes_up', 'ear_turn', 'loop'];
-// frame 0 and the loop share one composition
 const OPEN = { from: [-6.35, 3.75, -0.65], to: [-7.5, 2.75, -0.1], look: [-10.8, 0.1, 0.6], fov: 46 };
 function openStage(t, k) { at(hero, -7.0, 0.35, BACK, 'scared', { ...HUSH, armL: 0.45, elL: 0.3, headX: 0.32, y: breath(t) });
   hRing(-19.5, 1, 2, 11, 70, 11, t, { look: [-7, 0.3], turn: 1, pull: [-7.6, 0.3, 0.12 + k * 0.1, 1.2], wake: 0.9, rise: 0.6 + k });
@@ -238,9 +219,8 @@ function pocketStage(t, k) { pocket.visible = true; phone.visible = false; at(he
   hRing(-15.5, 0.6, 1, 8, 84, 11, t, { look: [-7, 0.1], turn: 1, pull: [-8.6, 0.3, 0.1 + k * 0.14, 1.6], wake: 0.9 });
   heads([[-9.2, 1.05, face(-9.2, 1.05, -7, 0), lerp(0.5, -0.05, clamp(k * 2.4)), 1.1, 0.35], [-9.9, 0.1, face(-9.9, 0.1, -7, 0), lerp(0.45, 0, clamp(k * 3 - 0.3)), 1.05, 0.3], [-10.4, 1.3, face(-10.4, 1.3, -7, 0), 0, 1.05, 0.3], [-11.2, 0.6, face(-11.2, 0.6, -7, 0), 0, 1, 0.3]], t); }
 
-// ---------- shots ----------
+const vC = new THREE.Vector3(); const toChest = (ch, x, y, z) => { ch.updateMatrixWorld(true); vC.set(x, y, z); ch.userData.J.torso.worldToLocal(vC); return [vC.x, vC.y, vC.z]; };
 const S = {
-  // frame 0: his alarm is set, his phone is in his back pocket, and they are right behind the rail
   pocket(t, u, k) { pocketStage(t, k); return { set: 'mid', c: [PK.from, PK.to, PK.look, PK.fov], L: 1, engine: 1, calm: 1, eo: 1, amb: 1.35, stern: 0.7, focus: 2.4, rim: 0.8, hh: 2.6, capY: 480, capSize: 170 }; },
   open_water(t, u, k) { openStage(t, k); hero.visible = false; return { set: 'start', c: [OPEN.from, OPEN.to, OPEN.look, OPEN.fov], L: 1, engine: 1, calm: 1, eo: 1 }; },
   hero_hush(t, u, k) { seatAll(t); at(hero, -7.0, 0.35, BACK, 'scared', { hush: 1, armL: 0.45, elL: 0.3, headX: 0.08 + Math.sin(t * 1.5) * 0.04, headY: lerp(0.25, -0.15, k), y: breath(t) }); hRing(-14, 1, 3, 10, 40, 12, t, { look: [-7, 0.3], turn: 1, wake: 0.8 });
@@ -276,11 +256,12 @@ const S = {
   phone_check(t, u, k) { seatAll(t); heroSeat(t, 'scared', { toR: [-0.05, 0.42, -0.36], toL: [0.12, 0.38, -0.34], headX: 0.35, headY: -0.12, lean: 0.12 }); return { c: [[-0.15, 2.55, 0.95], [-0.32, 2.55, 1.1], [-1.55, 2.38, 1.8], 46], L: 0.28, ph: 0.8, inside: 1, noCap: 1 }; },
   phone_close(t, u, k) { seatAll(t); heroSeat(t, 'scared', { armR: 0.75, elR: 1.05, headX: 0.42 }); return { c: [[-0.35, 2.5, 1.2], [-0.45, 2.48, 1.25], [-1.6, 2.4, 1.8], 40], L: 0.25, ph: 0.8, ui: ['lock', k], dim: 0.55, noCap: 1 }; },
   alarm_screen(t, u, k) { seatAll(t); heroSeat(t, 'scared', { armR: 0.75, elR: 1.05, headX: 0.42 }); return { c: [[-0.35, 2.5, 1.2], [-0.45, 2.48, 1.25], [-1.6, 2.4, 1.8], 40], L: 0.25, ph: 0.8, ui: ['alarm', k], dim: 0.55, noCap: 1 }; },
-  hero_shock(t, u, k) { seatAll(t); heroSeat(t, 'shocked', { toR: [-0.05, 0.42, -0.36], toL: [0.12, 0.38, -0.34], headX: 0.02 }); return { c: [[-0.25, 2.5, 1.5], [-0.62, 2.52, 1.62], [-1.62, 2.52, 1.8], 44], inside: 1, L: 0.28, ph: 0.8, roll: 0.05 }; },
-  fumble(t, u, k) { seatAll(t); heroSeat(t, 'shocked', { toR: [-0.12, 0.45 + k * 0.1, -0.42], toL: [0.14, 0.5 - k * 0.1, -0.4], lean: 0.2, headX: 0.25 }); phone.visible = false; const x = -1.02, y = 2.2 + Math.sin(PI * k) * 0.3, z = 1.72; loosePhone.visible = true; loosePhone.position.set(x, y, z); loosePhone.rotation.set(k * 9, k * 3, 0.4);
-    return { c: [[-0.2, 2.42, 1.05], [-0.25, 2.42, 1.12], [-1.35, 2.36, 1.75], 50], inside: 1, L: 0.28, lp: 0.7, hh: 2.5 }; },
-  slip(t, u, k) { seatAll(t); heroSeat(t, 'shocked', { armR: 0.8, elR: 0.4, armL: 0.8, elL: 0.4, lean: 0.05, headX: 0.5 }); phone.visible = false; const f = clamp(k / 0.45), y = f < 1 ? lerp(2.0, 1.215, f * f) : 1.215 + Math.abs(Math.sin((k - 0.45) * 12)) * 0.05 * (1 - k); loosePhone.visible = true; loosePhone.position.set(lerp(-1.1, -0.95, k), y, lerp(1.7, 1.55, k)); loosePhone.rotation.set(f < 1 ? f * 5 : 0, 0.3, 0);
-    return { c: [[-0.85, 2.75, 1.25], [-0.86, 2.7, 1.28], [-0.98, 1.22, 1.55], 46], inside: 1, L: 0.25, lp: 0.6 }; },
+  hero_shock(t, u, k) { seatAll(t); heroSeat(t, 'shocked', { toR: [-0.05, 0.42, -0.36], toL: [0.12, 0.38, -0.34], headX: 0.02 }); return { noCap: 1, c: [[-0.25, 2.5, 1.5], [-0.62, 2.52, 1.62], [-1.62, 2.52, 1.8], 44], inside: 1, L: 0.28, ph: 0.8, roll: 0.05 }; },
+  fumble(t, u, k) { const sh = Math.sin(t * 41) * 0.022, sj = Math.sin(t * 33 + 1) * 0.018; seatAll(t); heroSeat(t, 'shocked', { toR: [-0.06 + sj, 0.5 + sh, -0.4], toL: [0.12 - sh, 0.46 + sj, -0.38], lean: 0.12, headX: 0.32, headY: -0.05 }); const q = clamp((k - 0.76) / 0.24);
+    if (q > 0) { hero.updateMatrixWorld(true); phone.getWorldPosition(vC); phone.visible = false; loosePhone.visible = true; loosePhone.position.set(vC.x + 0.02, vC.y + 0.06 + 0.42 * q - 0.3 * q * q, vC.z - 0.06 * q); loosePhone.rotation.set(0.3 * q, 0.5 - q * 0.9, -1.15 - q * 0.5); }
+    return { c: [[-0.35, 2.62, 1.15], [-0.42, 2.6, 1.22], [-1.45, 2.36, 1.78], 48], inside: 1, L: 0.36, amb: 1.25, ph: 0.55, lp: 3, hh: 2.2 }; },
+  slip(t, u, k) { seatAll(t); heroSeat(t, 'shocked', { toR: [-0.14, 0.36, -0.5], toL: [0.16, 0.36, -0.5], lean: 0.4, headX: 0.5 }); phone.visible = false; const f = clamp(k / 0.42), y = f < 1 ? lerp(2.05, 1.225, f * f) : 1.225 + Math.abs(Math.sin((k - 0.42) * 11)) * 0.12 * (1 - k); loosePhone.visible = true; loosePhone.position.set(lerp(-1.12, -0.8, k), y, lerp(1.72, 1.6, k)); loosePhone.rotation.set(f < 1 ? 0.5 + f * 5.8 : (1 - k) * 0.4, 0.3 + k, 0);
+    return { c: [[-0.52, 1.5, 0.72], [-0.5, 1.44, 0.8], [-1.08, 1.56, 1.66], 58], inside: 1, L: 0.42, amb: 1.4, lp: 2.4 }; },
   slide(t, u, k) { seatAll(t); heroSeat(t, 'shocked', { lean: 0.5, headX: 0.6, armR: 1.4, elR: 0.1 }); phone.visible = false; const e = 1 - Math.pow(1 - k, 2); loosePhone.visible = true; loosePhone.position.set(lerp(-0.95, -0.15, e), 1.215, lerp(1.55, 1.65, e)); loosePhone.rotation.set(0, e * 5, 0);
     return { c: [[-1.35, 1.36, 0.5], [-1.3, 1.36, 0.55], [-0.4, 1.22, 1.55], 50], inside: 1, L: 0.3, lp: 0.6, noCap: 1 }; },
   under_bench(t, u, k) { phone.visible = false; seatAll(t, 'scared', [4]); heroSeat(t, 'shocked', { lean: 0.5, headX: 0.6, armR: 1.4, elR: 0.1 }); loosePhone.visible = true; loosePhone.position.set(-0.15, 1.215, 1.65); loosePhone.rotation.set(0, 5 + PI, 0); const on = k > 0.3;
@@ -290,16 +271,17 @@ const S = {
   swarm_wide(t, u, k) { seatAll(t); hRing(0, 0, 9, 44, 240, 20, t, { look: [0, 0], pull: [0, 0, 0.1 + k * 0.35, 4], wake: 1.6 }); return { c: [[-12, 27, 30], [-11, 26, 28.5], [0, 0, 0], 42], L: 0.25, ring: true, win: 1 }; },
   swim_rush(t, u, k) { const q = rng(21); for (let i = 0; i < 40; i++) { const x = -1.6 + (q() - 0.5) * 9, z0 = 9 + q() * 12, z = lerp(z0, 3.7 + q() * 2.2, clamp(k * (1.3 + q() * 0.5) + 0.15 + q() * 0.2)), ry = face(x, z, lerp(x, -1.5, 0.6), 2.8); hAdd(x, 0.06 + Math.sin(t * 7 + i) * 0.09, z, ry, 1.08, 0.4 + Math.sin(t * 7 + i) * 0.12); wAdd(x, z, ry, 2.2, 1.2); }
     return { c: [[-1.5, 1.55, 3.0], [-1.55, 1.25, 3.15], [-1.6, 0.15, 7.2], 60], L: 0.3, ring: true, win: 1, amb: 1.3, hh: 4, roll: 0.07 }; },
-  dive_bench(t, u, k) { seatAll(t, 'scared', [4]); phone.visible = false; const p = clamp(k * 1.6); at(hero, lerp(-1.25, -0.95, p), 1.45, FWD, 'determined', { ...KNEEL, lean: lerp(0.2, 1.05, p), armR: lerp(0.6, 1.7, p), elR: 0.1, armL: lerp(0.4, 1.2, p), elL: 0.3, headX: lerp(0, -0.45, p) }); loosePhone.visible = true; loosePhone.position.set(-0.15, 1.215, 1.65); loosePhone.rotation.set(0, 5, 0);
-    return { c: [[0.65, 2.4, 0.05], [0.6, 2.35, 0.1], [-0.7, 1.55, 1.45], 50], inside: 1, L: 0.25, lp: 3.5, ring: true }; },
+  dive_bench(t, u, k) { seatAll(t, 'scared', [4]); phone.visible = false; const p = 1 - (1 - clamp(k * 1.5)) ** 2, fx = lerp(-2.95, -2.42, p); at(hero, fx, 1.62, FWD, 'determined', { headX: -1.05, legL: 0.1, legR: -0.1 }, 1.4); hero.rotation.set(-PI / 2 + 0.05, FWD, 0, 'YXZ');
+    const gx = lerp(-0.62, -0.24, p); reachTo(hero, 'R', toChest(hero, gx, 1.22, 1.8)); reachTo(hero, 'L', toChest(hero, gx - 0.42, 1.26, 1.36)); loosePhone.visible = true; loosePhone.position.set(-0.15, 1.215, 1.65); loosePhone.rotation.set(0, 5, 0);
+    return { c: [[0.62, 1.42, 1.38], [0.52, 1.4, 1.42], [-0.6, 1.36, 1.6], 50], inside: 1, L: 0.42, amb: 1.3, lp: 3.5, ring: true, dof: 0.4 }; },
   snooze(t, u, k) { seatAll(t); loosePhone.visible = false; at(hero, -0.95, 1.45, FWD, 'determined', { ...KNEEL, lean: 1.0, armR: 1.6, elR: 0.3, headX: -0.4 }); return { c: [[-0.35, 2.4, -0.1], [-0.38, 2.35, -0.05], [-0.8, 1.5, 1.4], 46], L: 0.25, ui: ['ring', k], dim: 0.65, ring: k < 0.45 }; },
   hull_hands(t, u, k) { const q = rng(22); for (let i = 0; i < 70; i++) { const x = -7 + q() * 12, y = 0.15 + q() * 0.95, sl = Math.sin(t * 0.8 + i) * 0.04; hdAdd(x + sl, y, 2.86, PI, (q() - 0.5) * 1.2, 1 + q() * 0.2); } hRing(-1, 4.6, 0, 3.5, 40, 23, t, { look: [-1, 2.8], sub: 0.05 });
     return { c: [[-7.2, 0.7, 5.1], [-6.6, 0.68, 4.9], [3, 0.6, 2.85], 46], L: 0.25 }; },
   cabin_still(t, u, k) { seatAll(t, 'scared'); at(hero, -0.95, 1.45, FWD, 'scared', { ...KNEEL, lean: 0.3, armR: 0.6, elR: 1.0, headX: 0.1 }); phone.visible = true; deckFront(t, 'scared');
     const q = rng(24); for (let i = 0; i < 16; i++) { const s = i % 2 ? 1 : -1, x = -3.6 + q() * 7.2; hdAdd(x, 2.3 + q() * 0.8, s * 2.31, s > 0 ? PI : 0, (q() - 0.5) * 0.8, 1.1); }
     return { c: [[-3.75, 3.2, 1.85], [-3.7, 3.15, 1.7], [3.6, 2.1, -0.7], 56], inside: 1, L: 0.25 }; },
-  deckhand_plan(t, u, k) { seatAll(t, 'scared', [4]); at(hero, -1.0, 1.15, FWD, 'scared', { ...KNEEL, armR: 0.7, elR: 1.1, armL: 0.5, elL: 1.0, headY: 0.35 }); at(deck, -0.72, 0.3, face(-0.72, 0.3, -1.0, 1.15), 'determined', { ...KNEEL, armR: k > 0.4 ? 1.6 : 0.5, elR: 0.05, inR: k > 0.4 ? -0.6 : 0, armL: 0.4, elL: 0.6, headY: k > 0.4 ? -0.3 : 0 });
-    return { c: [[0.55, 2.7, 0.15], [0.48, 2.66, 0.2], [-0.9, 2.3, 0.8], 46], inside: 1, L: 0.25 }; },
+  deckhand_plan(t, u, k) { const a = clamp((k - 0.38) / 0.16), e = a * a * (3 - 2 * a); seatAll(t, 'scared', [4]); at(hero, -1.05, 1.3, FWD + 0.25, 'scared', { ...KNEEL, armR: 0.5, elR: 0.9, armL: 0.5, elL: 0.9, headY: 0.55, headX: 0.05 }); at(deck, -0.95, 0.42, FWD - 0.3, 'determined', { ...KNEEL, armL: 0.3, elL: 1.2, armR: 0.4, elR: 1.1, headY: lerp(-0.4, 0.05, e), headX: 0.02 }); if (e > 0) reachTo(deck, 'L', toChest(deck, lerp(-0.6, -0.5, e), lerp(2.0, 2.4, e), lerp(0.2, -0.2, e)));
+    return { c: [[0.85, 2.66, 0.5], [0.72, 2.64, 0.52], [-1.0, 2.34, 0.68], 58], inside: 1, L: 0.4, amb: 1.2 }; },
   ring_wall(t, u, k) { at(hero, -4.75, 1.3, FWD, 'determined', { toR: [-0.12, lerp(0.35, 0.62, k), -0.42], armL: 0.3, y: breath(t) }); hRing(-10, 2, 1, 7, 30, 25, t, { look: [-7, 0] });
     return { c: [[-6.3, 2.85, 0.1], [-6.15, 2.8, 0.2], [-4.1, 2.45, 1.3], 40], L: 0.25, door: 1 }; },
   wedge(t, u, k) { at(hero, -5.1, 1.2, BACK, 'determined', { armR: 1.2, elR: 0.6, armL: 1.2, elL: 0.6, inR: 0.2, inL: 0.2, headX: 0.35, y: breath(t) }); wallRing.visible = false; looseRing.visible = true; looseRing.position.set(-5.55, 2.35, 1.2); looseRing.rotation.set(-PI / 2 + 0.5, 0, 0); phone.visible = false; loosePhone.visible = true; loosePhone.position.set(-5.55 + lerp(0.05, 0.25, k), 2.42, 1.2 + 0.22); loosePhone.rotation.set(0.5, 0, 1.2);
@@ -340,24 +322,21 @@ export function renderFrame(t) {
   if (t >= ST('wedge').t0) wallRing.visible = false;
   const d = S[sh.name](t, u, k, sh);
   for (const m of [hBody, hOut, hEye]) { m.count = hn; m.instanceMatrix.needsUpdate = true; } for (const m of [bBody, bOut, bEye]) { m.count = bn; m.instanceMatrix.needsUpdate = true; } for (const m of [hdBody, hdOut]) { m.count = hdn; m.instanceMatrix.needsUpdate = true; }
-  // the ferry leaves a wake while the engine runs
   if (d.engine && !d.calm) { for (let i = 0; i < 3; i++) wAdd(-7.7 - i * 0.3, 0, -PI / 2, 9 + i * 9, 3 + i * 4); for (let i = 0; i < 6; i++) { const f = (t * 0.7 + i / 6) % 1; fAdd(-8.2 - f * 9, Math.sin(i * 2.3) * 0.8, 0.8 + f * 1.6, i); } }
   wakes.count = wn; wakes.instanceMatrix.needsUpdate = true; foam.count = fn; foam.instanceMatrix.needsUpdate = true;
   const set = d.set || 'mid'; pier.visible = set === 'start'; pierL.intensity = set === 'start' ? 14 : 0;
   const ip = set === 'dawn' ? ISL_NEAR : ISL_FAR; island.position.set(...ip); idock.visible = set === 'dawn';
   const bare = d.bare || t > (ST('shoes').t0 + (ST('shoes').t1 - ST('shoes').t0) * 0.55) && !START_SET.includes(sh.name); heroShoe.forEach(m => m.color.copy(bare ? FOOT_C : SHOE_C)); shoes.visible = bare && !d.dawn || sh.name === 'shoes';
   doorP.rotation.y = d.door ? -1.4 : 0;
-  // light: cabin level, dawn blend
   const L = d.L ?? 1, dw = d.dawn || 0; cabL.forEach(l => l.intensity = 1.9 * L); panelM.color.setRGB(0.25 + 0.75 * L, 0.22 + 0.69 * L, 0.18 + 0.57 * L); sternL.intensity = 1.3 * Math.max(0.35, L) * (d.stern ?? 1); sternG.material.opacity = 0.4 + 0.6 * L;
   skyD.material.opacity = dw; stars.material.opacity = 1 - dw; moonD.material.opacity = 1 - dw; moonPath.material.opacity = (1 - dw) * (d.calm ? 0.7 : 0.8);
   hemi.color.copy(HEMI_N).lerp(HEMI_D, dw); hemi.intensity = (0.8 + dw * 0.7) * (d.inside ? lerp(0.45, 1, L) : 1) * (d.calm ? 1.25 : 1) * (d.amb ?? 1); wallM.color.setHex(0xe4dccb).multiplyScalar(d.inside ? lerp(0.5, 1, L) : 1); moon.intensity = lerp(1.9, 2.5, dw); moon.color.copy(MOONC).lerp(SUNC, dw); sun.intensity = 0; scene.fog.color.copy(FOGN).lerp(FOGD, dw); scene.background.copy(scene.fog.color);
   lbeam.rotation.y = t * 1.1; lbeam.visible = dw < 0.5; lhG.material.opacity = 1 - dw * 0.7;
   wT.offset.set(d.engine ? -t * 0.06 : Math.sin(t * 0.3) * 0.004, Math.sin(t * 0.2) * 0.003);
-  // engine console
   const en = d.eng ?? (L > 0.5 ? 1 : 0); con.userData.needle.rotation.z = lerp(1.0, -0.5, en) + Math.sin(t * 30) * 0.02 * en; con.userData.leds.forEach((m, i) => m.visible = en > 0.3 || i === 2); con.userData.lever.rotation.z = en > 0.5 ? -0.5 : 0.3;
-  // phone + ring lights
   const ringing = d.ring ? (Math.sin(t * 18) > -0.3 ? 1 : 0.55) : 0;
   phone.userData.scr.color.setScalar(0.08 + (d.ph || 0) + ringing); loosePhone.userData.scr.color.setScalar(Math.min(1, 0.05 + (d.lp || 0) * 0.3 + ringing));
+  loosePhone.userData.scr.map = t < T_RING ? LO_A : LO_B;
   scene.updateMatrixWorld();
   if (d.noPhone) phone.visible = false; if (phone.visible && (d.ph || ringing)) { phone.getWorldPosition(v2); phoneL.position.copy(v2); phoneL.intensity = (d.ph || 0) * 0.22 + ringing * 1.4; } else if (loosePhone.visible && (d.lp || ringing)) { loosePhone.getWorldPosition(v2); phoneL.position.copy(v2).add(new THREE.Vector3(0, 0.55, 0)); phoneL.intensity = Math.min(0.8, (d.lp || 0) * 0.06 + ringing * 0.16); } else phoneL.intensity = 0;
   phoneGlow.visible = loosePhone.visible && ringing > 0 && Math.hypot(...d.c[0].map((v, i) => v - loosePhone.position.getComponent(i))) > 2; if (phoneGlow.visible) { phoneGlow.position.copy(loosePhone.position).add(new THREE.Vector3(0, 0.05, 0)); phoneGlow.scale.setScalar(0.22 + ringing * 0.18); }
