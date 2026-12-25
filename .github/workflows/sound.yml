@@ -1,0 +1,34 @@
+name: sound
+# Rebuilds ONLY the voice acting, score and mix of a finished night and puts it on the banked picture. About 8 minutes, no frames are rendered.
+# Banks <night>_scary.mp4 next to the master and never touches the master itself.
+on:
+  workflow_dispatch:
+    inputs:
+      night: { description: "folder under episodes/, e.g. night4", required: true }
+permissions: { contents: read }
+concurrency: { group: "sound-${{ inputs.night }}", cancel-in-progress: true }
+env: { NIGHT: "${{ inputs.night }}" }
+jobs:
+  sound:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions: { contents: write }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: voice, score, mix
+        run: |
+          [[ "$NIGHT" =~ ^[a-z0-9_]+$ ]] || exit 1
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q kokoro-onnx soundfile numpy scipy
+          mkdir -p /tmp/voice; B=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
+          curl -fsSL --retry 5 -o /tmp/voice/kokoro.onnx $B/kokoro-v1.0.onnx; curl -fsSL --retry 5 -o /tmp/voice/voices.bin $B/voices-v1.0.bin
+          gh release download masters -p ${NIGHT}_master.mp4 -O pic.mp4
+          python3 episodes/make_voice.py episodes/$NIGHT /tmp/voice
+          python3 -c "import json,subprocess;D=json.load(open('episodes/$NIGHT/timeline.json'))['duration'];n=int(subprocess.check_output('ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets -of csv=p=0 pic.mp4',shell=True).decode().strip().strip(','));print('frames',n,'expected',round(D*30));assert abs(n-round(D*30))<=1"
+          python3 episodes/$NIGHT/score.py episodes/$NIGHT/timeline.json episodes/$NIGHT/score.wav
+          python3 fear.py episodes/$NIGHT
+          bash mux.sh episodes/$NIGHT pic.mp4 ${NIGHT}_scary.mp4 ${NIGHT}_scary_upload.mp4
+          gh release upload masters ${NIGHT}_scary.mp4 --clobber
