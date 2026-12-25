@@ -39,11 +39,11 @@ const V0 = 9, TB1 = AT('brake', 0.25), TB2 = TB1 + 1.1, TGO = AT('back_seat');
 const trainZ = t => t < TB1 ? V0 * t : t < TB2 ? V0 * TB1 + V0 * ((t - TB1) - (t - TB1) ** 2 / (2 * (TB2 - TB1))) : t < TGO ? V0 * TB1 + V0 * (TB2 - TB1) / 2 : V0 * TB1 + V0 * (TB2 - TB1) / 2 + V0 * (t - TGO);
 // the one at her window, breathing: br = [x, z, ry, head height], fog drawn on the glass in front of its nose
 const breath = t => 0.5 + 0.5 * Math.sin(t * 2.6);
-const BR_SEAT = (t, press = 1) => ({ look: lerp(-0.2, -0.75, press), br: [-1.74 - 0.06 * (1 - press), Z0 - 0.72, R90, 1.56], fg: [[-1.442, 1.46, Z0 - 0.5, 0.2 + 0.14 * breath(t), 0.25 + 0.4 * breath(t)]] });
+const BR_SEAT = (t, press = 1) => ({ look: lerp(-0.2, -0.75, press), br: [-1.74 - 0.3 * (1 - press), Z0 - 0.72, R90, 1.56], fg: [[-1.442, 1.46, Z0 - 0.5, 0.2 + 0.14 * breath(t), 0.25 + 0.4 * breath(t)]] });
 const DB = k => k < 0.34 ? 8.2 : k < 0.72 ? 6 : 4, LG = k => k < 0.5 ? 3.0 : 1.5;
 const S = {
   // ---------- car 6, moving ----------
-  f0: (t, u, k) => { seat(t, 'shut', { headY: 0.2, headZ: 0.06 }); const e = EO(clamp(k * 1.25)), pr = sm3(0, 0.22, k); return { car: 6, text: 'rule', mv: 1, ...BR_SEAT(t, pr), eo: 1, c: [[lerp(0.72, 0.5, e), 1.48, lerp(0.16, 0.06, e)], [0.5, 1.48, 0.06], [-1.2, 1.45, lerp(-0.03, -0.06, e)], 42], dof: 0, capY: 330, hh: 1.3 }; },
+  f0: (t, u, k) => { seat(t, 'shut', { headY: lerp(0.0, 0.2, sm3(0, 0.3, k)), headZ: lerp(0, 0.06, sm3(0, 0.3, k)) }); const e = EO(clamp(k * 1.05)), pr = sm3(0, 0.2, k), c = [lerp(1.25, 0.42, e), 1.48, lerp(0.42, 0.04, e)]; return { car: 6, text: 'rule', mv: 1, ...BR_SEAT(t, pr), c: [c, c, [-1.2, 1.45, lerp(0.02, -0.06, e)], lerp(44, 41, e)], dof: 0, capY: 330, hh: 1.6 }; },
   f0_wide: (t, u, k) => { seat(t, 'shut', { headY: 0.3 }); return { car: 6, text: 'rule', mv: 1, ...BR_SEAT(t), c: [[0.35, 1.8, -3.6], [0.3, 1.75, -3.2], [-1.2, 1.25, Z0 - 0.3], 46], dof: 0, B: 0 }; },
   scratch: (t, u, k) => { return { car: 6, text: 'rule', mv: 1, brDim: 1, look: 0.35, br: [-1.9 + 0.12 * k, 0.6, R90, 1.68], c: [[-0.18, 1.5, 1.9], [-0.28, 1.47, 1.7], [-1.45, 1.6, 0.72], 46], dof: 0 }; },
   scratch_her: (t, u, k) => { seat(t, 'shut', { headY: 0.3, headX: 0.15 }); return { car: 6, text: 'rule', mv: 1, ...BR_SEAT(t), c: [[0.05, 0.95, -0.15], [0.0, 0.95, -0.05], [-1.2, 1.5, Z0 + 0.1], 46], dof: 0.4 }; },
@@ -98,7 +98,7 @@ const S = {
   back_seat: (t, u, k) => { seat(t, 'shut', { headY: 0.35, headZ: 0.1 }); return { car: 6, text: 'rule', mv: 1, ...BR_SEAT(t), c: [[0.3, 1.45, -1.8], [0.2, 1.48, -1.55], [-1.1, 1.3, Z0 + 0.1], 48], dof: 0 }; },
   back_man: (t, u, k) => { seat(t, 'shut', { headY: 0.35 }); manSit(Z0 - 0.4); return { car: 6, text: 'rule', mv: 1, bag: 1, ...BR_SEAT(t), c: [[-0.55, 1.5, Z0 - 0.5], [-0.6, 1.5, Z0 - 0.45], [1.08, 1.4, Z0 - 0.4], 44], dof: 0.5 }; },
   back_wide: (t, u, k) => { seat(t, 'shut', { headY: 0.3 }); manSit(Z0 - 0.4); return { car: 6, text: 'rule', mv: 1, bag: 1, ...BR_SEAT(t), c: [[0.1, 1.9, -6.2], [0.1, 1.85, -5.6], [0.0, 1.1, Z0], 50], dof: 0 }; },
-  loop: (t, u, k) => { seat(t, 'shut', { headY: 0.2, headZ: 0.06 }); const e = sm3(0, 1, k), c = [lerp(0.35, 0.72, e), lerp(1.55, 1.48, e), lerp(1.9, 0.16, e)]; return { car: 6, text: 'rule', mv: 1, ...BR_SEAT(t, 1 - sm3(0.7, 1, k)), c: [c, c, [lerp(-1.1, -1.2, e), lerp(1.35, 1.45, e), lerp(Z0, -0.03, e)], lerp(48, 42, e)], dof: 0, capY: 330, hh: 1.3 }; },
+  loop: (t, u, k) => { seat(t, 'shut', { headY: lerp(0.2, 0, sm3(0.5, 1, k)), headZ: lerp(0.06, 0, sm3(0.5, 1, k)) }); const e = sm3(0, 1, k), c = [lerp(0.35, 1.25, e), lerp(1.55, 1.48, e), lerp(1.9, 0.42, e)]; return { car: 6, text: 'rule', mv: 1, ...BR_SEAT(t, 1 - sm3(0.7, 1, k)), c: [c, c, [lerp(-1.1, -1.2, e), lerp(1.35, 1.45, e), lerp(Z0, 0.02, e)], lerp(48, 44, e)], dof: 0, capY: 330, hh: 1.3 }; },
 };
 export { S };
 const post = makePost(renderer), shade = shadowRig(scene, key, [0.25, 1, 0.35]), V = new THREE.Vector3();
