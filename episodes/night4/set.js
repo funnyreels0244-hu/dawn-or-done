@@ -1,0 +1,141 @@
+// The set of Night 4: the ferry, the black water, the sky, the island, the dashboard, the life ring. Shots are in scene.js, people in crew.js, swimmers in swimmers.js.
+import { THREE, W, H, toon, ol, rng, makeRenderer, canvasTex, lerp } from '../../engine.js';
+import { mkPhone } from './phone.js'; import { limb } from './swimmers.js';
+const { renderer, gl, ctx } = makeRenderer();
+const PI = Math.PI;
+const FOGN = new THREE.Color(0x0c1d20), FOGD = new THREE.Color(0xc7aa9c);
+const scene = new THREE.Scene(); scene.fog = new THREE.Fog(FOGN.clone(), 24, 130); scene.background = FOGN.clone();
+const cam = new THREE.PerspectiveCamera(45, W / H, 0.03, 900);
+const HEMI_N = new THREE.Color(0x8fc4bc), HEMI_D = new THREE.Color(0xffd9c4);
+const hemi = new THREE.HemisphereLight(HEMI_N.clone(), 0x08100f, 1.15); scene.add(hemi);
+const MOONL = [-40, 46, 34], RIMN = 0xa6e2e0; const moon = new THREE.DirectionalLight(0xd2ecea, 1.25); moon.position.set(...MOONL); scene.add(moon);
+const MOONC = new THREE.Color(0xd2ecea), SUNC = new THREE.Color(0xffba88);
+const sun = new THREE.DirectionalLight(0xffb07a, 0); sun.position.set(120, 18, -50); scene.add(sun);
+const cabL = [[-2.3, 3.2, 0], [.7, 3.2, 0]].map(p => { const l = new THREE.PointLight(0xffe2bc, 0, 10, 1.2); l.position.set(...p); scene.add(l); return l; });
+const sternL = new THREE.PointLight(0xffe6c6, 0, 13, 1.1); sternL.position.set(-6.9, 3.1, 0); scene.add(sternL);
+const phoneL = new THREE.PointLight(0xcfe6ff, 0, 1.7, 1.6); scene.add(phoneL);
+const ringL = new THREE.PointLight(0xdff0ff, 0, 9, 1.3); scene.add(ringL);
+const add = (o, x, y, z, ry = 0, p = scene) => { o.position.set(x, y, z); o.rotation.y = ry; p.add(o); return o; };
+const box = (w, h, d, c, out = 0.02) => ol(new THREE.BoxGeometry(w, h, d), typeof c === 'number' ? toon(c, { surf: 0.25 }) : c, out);
+const plane = (w, h, W2, H2, draw, opt = {}) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: canvasTex(W2, H2, draw), ...opt }));
+const dot = canvasTex(64, 64, x => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
+const glowSprite = (c, s) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); m.scale.setScalar(s); return m; };
+const P = (o, x, y, z) => { o.position.set(x, y, z); return o; };
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const face = (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z));
+const breath = t => Math.sin(t * 4.5) * 0.015;
+const signT = (lines, bg, fg, size, w2 = 512, h2 = 256) => (x, w, h) => { x.fillStyle = bg; x.fillRect(0, 0, w, h); x.fillStyle = fg; x.font = `${size}px Anton`; x.textAlign = 'center'; x.textBaseline = 'middle'; lines.forEach((s, i) => x.fillText(s, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size * 1.1 + size * 0.05)); };
+
+const skyTex = stops => canvasTex(8, 512, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); stops.forEach(([o, c]) => g.addColorStop(o, c)); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+const cloudSky = (stops, dark, lit, a) => canvasTex(2048, 1024, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); stops.forEach(([o, c]) => g.addColorStop(o, c)); x.fillStyle = g; x.fillRect(0, 0, w, h); const q = rng(23); for (let i = 0; i < 26; i++) { const cx = q() * w, cy = h * (.3 + q() * .165), W2 = 90 + q() * 230, n = 7; for (const [dy, col, k] of [[0, lit, 1], [13, dark, 1.0]]) { x.fillStyle = col; x.globalAlpha = a; x.beginPath(); for (let j = 0; j < n; j++) { const f = j / (n - 1), r = (16 + 26 * Math.sin(f * PI) * (.6 + .4 * Math.sin(i * 7 + j * 2.3))) * (1.35 - (h * .47 - cy) / h * -1); for (const o of [0, -w, w]) { x.moveTo(cx + o + (f - .5) * W2 * k + r * 1.9, cy + dy); x.ellipse(cx + o + (f - .5) * W2 * k, cy + dy, r * 1.9, r * .5, 0, 0, 7); } } x.fill(); } } x.globalAlpha = 1; });
+const skyN = new THREE.Mesh(new THREE.SphereGeometry(600, 48, 24), new THREE.MeshBasicMaterial({ map: cloudSky([[0, '#04090f'], [.3, '#0a1d25'], [.46, '#1b4048'], [.5, '#2a5a5c'], [.505, '#0c1d20'], [1, '#0c1d20']], '#0e2830', '#17383f', .55), side: THREE.BackSide, fog: false, depthWrite: false }));
+const skyD = new THREE.Mesh(new THREE.SphereGeometry(590, 48, 24), new THREE.MeshBasicMaterial({ map: cloudSky([[0, '#33467a'], [.28, '#7a7aa8'], [.4, '#c98f96'], [.47, '#e8a987'], [.5, '#f3c08c'], [.505, '#5d6a72'], [1, '#5d6a72']], '#8a6a86', '#f0b795', .75), side: THREE.BackSide, fog: false, depthWrite: false, transparent: true, opacity: 0 }));
+skyN.renderOrder = skyD.renderOrder = -10; scene.add(skyN, skyD);
+const q0 = rng(9); const starG = new THREE.BufferGeometry(); { const p = []; for (let i = 0; i < 500; i++) { const a = q0() * PI * 2, e = 0.15 + q0() * 1.3; p.push(Math.cos(a) * Math.cos(e) * 560, Math.sin(e) * 560, Math.sin(a) * Math.cos(e) * 560); } starG.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); }
+const stars = new THREE.Points(starG, new THREE.PointsMaterial({ color: 0xcfe6e0, size: 1.5, sizeAttenuation: false, fog: false, transparent: true, depthWrite: false })); scene.add(stars);
+const moonD = plane(1, 1, 256, 256, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, '#f6fff8'); g.addColorStop(0.36, '#dcefe6'); g.addColorStop(0.42, 'rgba(200,230,220,.4)'); g.addColorStop(1, 'rgba(150,200,190,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); }, { transparent: true, fog: false, depthWrite: false, blending: THREE.AdditiveBlending }); moonD.scale.setScalar(70); scene.add(moonD);
+const MOONDIR = new THREE.Vector3(-0.7, 0.32, 0.62).normalize();
+
+export const seaU = { uT: { value: 0 }, uV: { value: 0 }, uD: { value: 0 }, uC: { value: new THREE.Vector3() } };
+const waterM = new THREE.MeshLambertMaterial({ color: 0xffffff }); waterM.onBeforeCompile = sh => { Object.assign(sh.uniforms, seaU); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwP = (modelMatrix * vec4(position, 1.)).xyz;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 wP; uniform float uT, uV, uD; uniform vec3 uC;
+float h2(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+float sw(vec2 p){ return n2(p) * .6 + n2(p * 2.1 + 7.) * .28 + n2(p * 4.3 + 3.) * .12; }`).replace('#include <color_fragment>', `#include <color_fragment>
+{ vec2 p = vec2(wP.x + uV, wP.z); p = mat2(.86, .5, -.5, .86) * p; p += .35 * vec2(n2(p * .5 + uT * .12), n2(p * .5 + 9. - uT * .1)); vec2 q = p * vec2(.7, 2.3); float d = distance(wP, uC), fw = fwidth(q.y) * 1.2;
+float a = sw(q + vec2(uT * .16, uT * .1)), far = smoothstep(1.4, .25, fw); float b = sw(q * .45 - vec2(uT * .08, 0.));
+vec3 deep = mix(vec3(.006, .040, .046), vec3(.060, .105, .125), uD), mid = mix(vec3(.011, .068, .074), vec3(.120, .170, .185), uD), hi = mix(vec3(.060, .260, .250), vec3(.640, .430, .330), uD);
+vec3 c = mix(deep, mid, smoothstep(.44, .5, b)); c = mix(c, deep * .7, smoothstep(.40, .36, a) * .75 * far); float cr = smoothstep(.62 - fw * .1, .645 + fw * .1, a) * smoothstep(.72 + fw * .1, .69 - fw * .1, a); c = mix(c, hi, cr * .5 * far); c = mix(c, mix(mid, hi, .13), 1. - far); diffuseColor.rgb = c * 3.0; }`); };
+const water = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), waterM); water.rotation.x = -PI / 2; scene.add(water);
+const moonPath = new THREE.Mesh(new THREE.PlaneGeometry(7, 150), new THREE.MeshBasicMaterial({ map: canvasTex(64, 512, (x, w, h) => { x.clearRect(0, 0, w, h); const q = rng(6); for (let i = 0; i < 420; i++) { const y = q() * h, a = 1 - y / h, sp = (6 + q() * 24) * (0.5 + a * 0.6); x.fillStyle = `rgba(210,250,240,${0.1 + 0.3 * a * q()})`; x.beginPath(); x.ellipse(w / 2 + (q() - 0.5) * sp, y, 2 + q() * 7 * (0.4 + a), 0.8 + q() * 0.7, 0, 0, 7); x.fill(); } }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+moonPath.rotation.x = -PI / 2; moonPath.position.y = 0.02; scene.add(moonPath);
+const vT = canvasTex(256, 256, x => { x.clearRect(0, 0, 256, 256); for (const s of [-1, 1]) for (let i = 0; i < 26; i++) { const f = i / 25; x.fillStyle = `rgba(205,245,238,${.42 * (1 - f) ** 1.3})`; x.beginPath(); x.ellipse(128 + s * (14 + f * 96), 20 + f * 220, 7 + f * 9, 5 + f * 3, s * .5, 0, 7); x.fill(); } });
+const rgT = canvasTex(256, 256, x => { const g = x.createRadialGradient(128, 128, 20, 128, 128, 126); g.addColorStop(0, 'rgba(0,10,12,.9)'); g.addColorStop(.42, 'rgba(0,12,14,.75)'); g.addColorStop(.6, 'rgba(0,14,16,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); for (const [r, a, w] of [[62, .75, 6], [88, .4, 4], [114, .18, 3]]) { x.strokeStyle = `rgba(190,238,230,${a})`; x.lineWidth = w; for (let i = 0; i < 3; i++) { x.beginPath(); x.ellipse(128, 128, r, r, 0, i * 2.1 + r, i * 2.1 + r + 1.5); x.stroke(); } } });
+const vG = new THREE.PlaneGeometry(1, 1); vG.rotateX(-PI / 2); vG.translate(0, 0, 0.5);
+const NW = 320; const wakes = new THREE.InstancedMesh(vG, new THREE.MeshBasicMaterial({ map: vT, transparent: true, depthWrite: false, opacity: 0.8, fog: true }), NW); wakes.frustumCulled = false; scene.add(wakes);
+const fT = canvasTex(128, 128, x => { x.clearRect(0, 0, 128, 128); const q = rng(12); for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(235,255,250,${0.3 + q() * 0.5})`; x.beginPath(); x.arc(20 + q() * 88, 20 + q() * 88, 3 + q() * 12, 0, 7); x.fill(); } });
+const fG = new THREE.PlaneGeometry(1, 1); fG.rotateX(-PI / 2);
+const NF = 60; const foam = new THREE.InstancedMesh(fG, new THREE.MeshBasicMaterial({ map: fT, transparent: true, depthWrite: false, opacity: 0.5 }), NF); foam.frustumCulled = false; scene.add(foam);
+const dmy = new THREE.Object3D(); let wn = 0, fn = 0, gn = 0; const NG = 300, rings = new THREE.InstancedMesh(fG, new THREE.MeshBasicMaterial({ map: rgT, transparent: true, depthWrite: false, fog: true }), NG); rings.frustumCulled = false; rings.renderOrder = 1; scene.add(rings);
+export const gAdd = (x, z, s, r = 0) => { if (gn >= NG) return; dmy.position.set(x, .03, z); dmy.rotation.set(0, r, 0); dmy.scale.set(s, 1, s); dmy.updateMatrix(); rings.setMatrixAt(gn++, dmy.matrix); };
+export const wAdd = (x, z, ry, len, wid = 1) => { if (wn >= NW) return; dmy.position.set(x, 0.035, z); dmy.rotation.set(0, ry, 0); dmy.scale.set(wid, 1, len); dmy.updateMatrix(); wakes.setMatrixAt(wn++, dmy.matrix); };
+export const fAdd = (x, z, s, r = 0) => { if (fn >= NF) return; dmy.position.set(x, 0.04, z); dmy.rotation.set(0, r, 0); dmy.scale.set(s, 1, s); dmy.updateMatrix(); foam.setMatrixAt(fn++, dmy.matrix); };
+export const seaReset = () => { wn = fn = gn = 0; }, seaFlush = () => { for (const [m, n] of [[wakes, wn], [foam, fn], [rings, gn]]) { m.count = n; m.instanceMatrix.needsUpdate = true; } };
+const ripple = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48), new THREE.MeshBasicMaterial({ color: 0xdff6f0, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide })); ripple.rotation.x = -PI / 2; scene.add(ripple);
+
+const ferry = new THREE.Group(); scene.add(ferry);
+const hs = new THREE.Shape(); hs.moveTo(-7.5, -2.8); hs.lineTo(5.0, -2.8); hs.quadraticCurveTo(7.9, -2.5, 8.7, 0); hs.quadraticCurveTo(7.9, 2.5, 5.0, 2.8); hs.lineTo(-7.5, 2.8); hs.lineTo(-7.5, -2.8);
+const hullG = new THREE.ExtrudeGeometry(hs, { depth: 2.0, bevelEnabled: false, curveSegments: 14 }); hullG.rotateX(-PI / 2); hullG.translate(0, -0.8, 0);
+const deckT = canvasTex(256, 256, x => { x.fillStyle = '#6e5844'; x.fillRect(0, 0, 256, 256); for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#7a6250' : '#64503e'; x.fillRect(0, i * 16, 256, 15); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, i * 16 + 15, 256, 1); } }); deckT.wrapS = deckT.wrapT = THREE.RepeatWrapping; deckT.repeat.set(0.25, 0.25);
+const hullM = toon(0x22324a, { surf: 0.4, seam: 1.8 }), deckM = toon(0xffffff, { map: deckT });
+{ const hull = ol(hullG, [deckM, hullM], 0.04); ferry.add(hull);
+  for (const [y0, d, c] of [[0.62, 0.2, 0xe9e4d6], [-0.12, 0.22, 0xa8322a]]) { const g = new THREE.ExtrudeGeometry(hs, { depth: d, bevelEnabled: false, curveSegments: 14 }); g.rotateX(-PI / 2); g.scale(1.006, 1, 1.012); g.translate(0.02, y0, 0); ferry.add(new THREE.Mesh(g, toon(c))); }
+  const nameP = plane(3.2, 0.42, 512, 64, signT(['ISLAND LINE  ·  NO. 4'], '#e9e4d6', '#22324a', 50, 512, 64), { side: THREE.DoubleSide }); for (const s of [-1, 1]) { const n = nameP.clone(); n.position.set(1.5, 0.3, s * 2.83); if (s < 0) n.rotation.y = PI; ferry.add(n); } }
+const railM = toon(0xd9d6cc), postM = toon(0x9aa3a6);
+const rail = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0); const r = box(L, 0.07, 0.07, railM, 0.012); add(r, (x0 + x1) / 2, 2.15, (z0 + z1) / 2, a, ferry); const r2 = box(L, 0.05, 0.05, railM, 0.01); add(r2, (x0 + x1) / 2, 1.7, (z0 + z1) / 2, a, ferry); for (let i = 0; i <= Math.floor(L / 1.3); i++) { const f = i / Math.max(1, Math.floor(L / 1.3)); add(box(0.06, 0.95, 0.06, postM, 0.01), lerp(x0, x1, f), 1.67, lerp(z0, z1, f), 0, ferry); } };
+rail(-7.4, -2.72, 5.0, -2.72); rail(-7.4, 2.72, 5.0, 2.72); rail(-7.4, -2.72, -7.4, -0.5); rail(-7.4, 0.5, -7.4, 2.72); rail(5.0, -2.72, 7.8, -1.2); rail(5.0, 2.72, 7.8, 1.2); rail(7.8, -1.2, 8.3, 0); rail(7.8, 1.2, 8.3, 0);
+const wallM = toon(0xe4dccb, { surf: 0.22, seam: 1.15 }), trimM = toon(0x2f7f7a), inM = toon(0x8fb2a8);
+const glassM = new THREE.MeshBasicMaterial({ color: 0x9fd6d0, transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide });
+const WX = [-4, -2.4, -0.8, 0.8, 2.4, 4];
+for (const s of [-1, 1]) { const z = s * 2.2; add(box(8.1, 0.9, 0.1, wallM), 0, 1.65, z, 0, ferry); add(box(8.1, 0.08, 0.14, trimM, 0.01), 0, 2.12, z, 0, ferry); add(box(8.1, 0.32, 0.1, wallM), 0, 3.44, z, 0, ferry); for (const x of WX) add(box(0.16, 1.2, 0.12, trimM, 0.012), x, 2.7, z, 0, ferry);
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.2), glassM); g.position.set(0, 2.7, z); ferry.add(g); }
+add(box(0.1, 0.9, 4.5, wallM), 4.02, 1.65, 0, 0, ferry); add(box(0.1, 0.32, 4.5, wallM), 4.02, 3.44, 0, 0, ferry); for (const z of [-2.2, -0.75, 0.75, 2.2]) add(box(0.12, 1.2, 0.16, trimM, 0.012), 4.02, 2.7, z, 0, ferry);
+{ const g = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.2), glassM); g.position.set(4.02, 2.7, 0); g.rotation.y = PI / 2; ferry.add(g); }
+for (const s of [-1, 1]) add(box(0.1, 2.4, 1.7, wallM), -4.02, 2.4, s * 1.35, 0, ferry);
+add(box(0.1, 0.42, 1.0, wallM), -4.02, 3.39, 0, 0, ferry);
+const doorP = new THREE.Group(); add(doorP, -4.02, 1.2, -0.5, 0, ferry);
+{ const d = box(0.07, 2.0, 1.0, toon(0xcfc6b2), 0.014); d.position.set(0, 1.0, 0.5); doorP.add(d); const wdw = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshBasicMaterial({ color: 0x3a4a48 })); wdw.rotation.y = -PI / 2; wdw.position.set(-0.04, 1.62, 0.5); doorP.add(wdw);
+  const sign = plane(0.78, 0.98, 400, 500, (x, w, h) => { x.fillStyle = '#f4efe0'; x.fillRect(0, 0, w, h); x.fillStyle = '#b8241c'; x.fillRect(0, 0, w, 96); x.fillStyle = '#fff'; x.font = '70px Anton'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('NOTICE', w / 2, 52); x.fillStyle = '#16202a'; x.font = '64px Anton'; ['NO TALKING', 'NO PHONES', 'NO SHOES'].forEach((s, i) => x.fillText(s, w / 2, 152 + i * 76)); x.fillStyle = '#b8241c'; x.fillRect(24, 352, w - 48, 6); x.font = '52px Anton'; x.fillText('NO LAND', w / 2, 398); x.fillText('TILL DAWN', w / 2, 454); x.strokeStyle = '#16202a'; x.lineWidth = 8; x.strokeRect(4, 4, w - 8, h - 8); });
+  sign.rotation.y = -PI / 2; sign.position.set(-0.045, 0.98, 0.5); doorP.add(sign); doorP.userData.sign = sign; }
+add(box(8.5, 0.18, 4.9, toon(0xb9b8ac, { surf: 0.45, seam: 1.6 }), 0.03), 0, 3.69, 0, 0, ferry); add(box(8.52, 0.1, 4.92, trimM, 0.0), 0, 3.6, 0, 0, ferry);
+add(box(2.2, 1.1, 2.6, toon(0xc9c6b8, { surf: 0.4 })), 2.6, 4.33, 0, 0, ferry); { const g = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.5), new THREE.MeshBasicMaterial({ color: 0x24403e })); g.rotation.y = PI / 2; g.position.set(3.72, 4.45, 0); ferry.add(g); }
+add(box(0.12, 2.6, 0.12, postM), 1.8, 5.2, 0, 0, ferry); const mastL = glowSprite(0xfff2d0, 1.6); add(mastL, 1.8, 6.55, 0, 0, ferry);
+const redL = glowSprite(0xff3020, .6); add(redL, 5.0, 2.3, -2.75, 0, ferry); const grnL = glowSprite(0x30ff80, .6); add(grnL, 5.0, 2.3, 2.75, 0, ferry);
+add(box(0.1, 1.9, 0.1, postM), -7.2, 2.15, -2.4, 0, ferry); add(box(0.6, 0.08, 0.08, postM), -7.0, 3.1, -2.4, 0, ferry); const sternG = glowSprite(0xffc070, 1.6); add(sternG, -6.75, 3.0, -2.4, 0, ferry);
+const panelM = new THREE.MeshBasicMaterial({ color: 0xffe8c0 });
+for (const x of [-2.6, 0, 2.6]) add(new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.05, 0.5), panelM), x, 3.56, 0, 0, ferry);
+const ROWS = [-3.0, -1.6, -0.2, 1.2];
+const seatM = toon(0x3f6f8a), legM = toon(0x2a2f36);
+for (const x of ROWS) for (const s of [-1, 1]) { const zc = s * 1.32; add(box(0.52, 0.08, 1.5, seatM, 0.012), x, 1.60, zc, 0, ferry); add(box(0.08, 0.55, 1.5, seatM, 0.012), x - 0.25, 1.95, zc, 0, ferry); for (const dz of [-0.62, 0.62]) for (const dx of [-0.2, 0.2]) add(box(0.05, 0.36, 0.05, legM, 0.008), x + dx, 1.38, zc + dz, 0, ferry); }
+// ---------- the dashboard: one big engine dial, four lamps, a lever. set(rpm 0..1, lamps on 0..4, light 0..1, engine stopped) ----------
+export const dash = new THREE.Group(); add(dash, 3.5, 1.2, -1.2, -PI / 2, ferry); { const c = document.createElement('canvas'); c.width = 1000; c.height = 1200; const x = c.getContext('2d'), tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; let last = '';
+  dash.userData.set = (rpm, lamps, light, dead) => { const key = [rpm.toFixed(3), lamps, light.toFixed(2), dead].join(); if (key === last) return; last = key; const mix = (a, b) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), light).getHexString(), el = (a, b, r) => { x.beginPath(); x.arc(a, b, r, 0, 7); }; x.fillStyle = mix('#2c363c', '#3d4a52'); x.fillRect(0, 0, 1000, 1200); x.textAlign = 'center'; x.textBaseline = 'middle';
+    el(500, 460, 436); x.fillStyle = '#0c0f13'; x.fill(); el(500, 460, 410); x.fillStyle = mix('#3b4246', '#ffeec2'); x.fill(); x.lineWidth = 46; x.strokeStyle = mix('#5a3230', '#d8352a'); x.beginPath(); x.arc(500, 460, 372, PI * 1.98, PI * 2.25); x.stroke(); x.strokeStyle = mix('#161a1e', '#241a12'); const A = f => PI * (.75 + 1.5 * f);
+    for (let i = 0; i <= 24; i++) { const a = A(i / 24), big = i % 4 === 0; x.lineWidth = big ? 17 : 8; x.beginPath(); x.moveTo(500 + Math.cos(a) * 392, 460 + Math.sin(a) * 392); x.lineTo(500 + Math.cos(a) * (big ? 326 : 356), 460 + Math.sin(a) * (big ? 326 : 356)); x.stroke(); if (big) { x.fillStyle = mix('#161a1e', '#241a12'); x.font = '86px Anton'; x.fillText(String(i / 4), 500 + Math.cos(a) * 262, 464 + Math.sin(a) * 262); } }
+    x.fillStyle = mix('#161a1e', '#241a12'); x.font = '104px Anton'; x.fillText('ENGINE', 500, 700); const a = A(rpm); x.strokeStyle = mix('#8a2a22', '#e02418'); x.lineCap = 'round'; x.lineWidth = 26; x.beginPath(); x.moveTo(500 - Math.cos(a) * 70, 460 - Math.sin(a) * 70); x.lineTo(500 + Math.cos(a) * 318, 460 + Math.sin(a) * 318); x.stroke(); x.lineCap = 'butt'; el(500, 460, 46); x.fillStyle = '#15181c'; x.fill();
+    ['OIL', 'FUEL', 'POWER', 'RUN'].forEach((s, i) => { const on = i < lamps, r = dead && i === 3, X = 28 + i * 240; x.fillStyle = r ? '#ff2a1c' : on ? '#46ff86' : '#1a2420'; x.beginPath(); x.roundRect(X, 960, 224, 180, 26); x.fill(); x.strokeStyle = '#0a0c0e'; x.lineWidth = 12; x.stroke(); x.fillStyle = r ? '#fff' : on ? '#06240f' : '#4e6258'; x.font = '78px Anton'; x.fillText(r ? 'STOP' : s, X + 112, 1054); }); tx.needsUpdate = true; };
+  dash.add(P(box(1.55, .82, .5, toon(0x64787f, { surf: .3 })), 0, .41, -.1)); const pn = new THREE.Group(); P(pn, 0, 1.12, .02); pn.rotation.x = -.62; dash.add(pn); pn.add(P(box(1.5, .62, .06, toon(0x5b6d76, { surf: .3 }), .012), 0, 0, -.034)); const face = new THREE.Mesh(new THREE.PlaneGeometry(.5, .6), new THREE.MeshBasicMaterial({ map: tx })); pn.add(P(face, 0, 0, .004));
+  for (const [X, Y] of [[-.68, .24], [.68, .24], [-.68, -.24], [.68, -.24]]) pn.add(P(ol(new THREE.CylinderGeometry(.018, .018, .02, 12).rotateX(PI / 2), postM, .004), X, Y, .004));
+  const lv = new THREE.Group(); P(lv, .36, -.06, 0); pn.add(lv); pn.add(P(box(.1, .34, .02, toon(0x11151a), .006), .36, .02, .004)); lv.add(P(ol(new THREE.CylinderGeometry(.016, .02, .17, 12).rotateX(PI / 2), postM, .006), 0, 0, .085), P(ol(new THREE.SphereGeometry(.045, 20, 14), toon(0xd23a2a, { rim: 1 }), .007), 0, 0, .185)); dash.userData.lever = lv;
+  const wh = new THREE.Group(); P(wh, -.5, 0, .12); pn.add(wh); wh.add(ol(new THREE.TorusGeometry(.2, .02, 12, 40), toon(0x6a4a2c, { rim: 1 }), .006)); for (let i = 0; i < 3; i++) { const sp = ol(new THREE.CapsuleGeometry(.012, .19, 4, 8).translate(0, .1, 0), postM, .005); sp.rotation.z = i * PI * 2 / 3; wh.add(sp); } dash.userData.set(.6, 4, 1, false); }
+export const frontWall = ferry.children.filter(o => Math.abs(o.position.x - 4.02) < .01);
+// ceiling, posters and luggage, so the cabin looks used
+add(box(7.96, .03, 4.3, toon(0xb9b3a2, { surf: .3, seam: 1.33 }), 0), 0, 3.532, 0, 0, ferry);
+{ const poster = (z, y, bg, draw) => { const p = plane(.5, .66, 300, 400, (x, w, h) => { x.fillStyle = bg; x.fillRect(0, 0, w, h); x.textAlign = 'center'; x.textBaseline = 'middle'; draw(x, w, h); x.strokeStyle = '#16202a'; x.lineWidth = 8; x.strokeRect(4, 4, w - 8, h - 8); }); p.material = new THREE.MeshLambertMaterial({ map: p.material.map }); p.rotation.y = PI / 2; P(p, -3.955, y, z); ferry.add(p); };
+  poster(-1.2, 2.65, '#e8c84a', (x, w) => { x.fillStyle = '#16202a'; x.font = '92px Anton'; x.fillText('NOT A', w / 2, 90); x.fillText('SOUND', w / 2, 190); x.lineWidth = 14; x.strokeStyle = '#16202a'; x.lineCap = 'round'; x.beginPath(); x.moveTo(70, 310); x.quadraticCurveTo(150, 350, 230, 310); x.stroke(); for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(90 + i * 30, 300); x.lineTo(90 + i * 30, 348); x.stroke(); } });
+  poster(1.25, 2.65, '#dfe8e4', (x, w) => { x.fillStyle = '#1f5a78'; x.font = '58px Anton'; x.fillText('ISLAND LINE', w / 2, 64); x.fillStyle = '#9fc4cc'; x.fillRect(30, 110, 240, 250); x.fillStyle = '#5a7a4a'; x.beginPath(); x.ellipse(215, 170, 44, 34, .3, 0, 7); x.fill(); x.beginPath(); x.ellipse(70, 320, 56, 40, 0, 0, 7); x.fill(); x.strokeStyle = '#c8322a'; x.lineWidth = 9; x.setLineDash([18, 14]); x.beginPath(); x.moveTo(92, 296); x.quadraticCurveTo(120, 210, 188, 190); x.stroke(); });
+  const bag = (x, z, c, w, h, d, ry) => { const g = new THREE.Group(), m = toon(c, { surf: .2, rim: .6 }); g.add(P(ol(new THREE.CapsuleGeometry(h / 2, w - h, 6, 16).rotateZ(PI / 2).scale(1, 1, d / h), m, .012), 0, h / 2, 0)); const hd = ol(new THREE.TorusGeometry(.07, .012, 8, 20, PI), toon(0x2a2a30), .005); P(hd, 0, h - .01, 0); g.add(hd); for (const s of [-1, 1]) g.add(P(box(.03, h * .96, d * 1.03, toon(0x2a2a30), .003), s * w * .26, h / 2, 0)); add(g, x, 1.2, z, ry, ferry); };
+  bag(2.3, 1.75, 0x7a4a2e, .55, .32, .24, .2); bag(2.9, 1.1, 0x3e5a7a, .42, .26, .2, 1.4); bag(.25, -.45, 0x5a6a3a, .42, .28, .2, 1.65); }
+const ringT = canvasTex(256, 32, (x, w, h) => { x.fillStyle = '#ff6a1a'; x.fillRect(0, 0, w, h); x.fillStyle = '#f4f0e6'; for (let i = 0; i < 4; i++) x.fillRect(i * 64 + 20, 0, 24, h); });
+const ringGeo = new THREE.TorusGeometry(0.36, 0.1, 12, 32);
+const mkRing = () => { const g = new THREE.Group(); g.add(ol(new THREE.TorusGeometry(.36, .1, 20, 56), toon(0xffffff, { map: ringT, rim: 1 }), .014)); const ropeM = toon(0xe8dcb8); for (let i = 0; i < 4; i++) { const a0 = i * PI / 2 + PI / 4 + .1, pts = []; for (let j = 0; j <= 8; j++) { const f = j / 8, a = a0 + f * (PI / 2 - .2), r = .468 + .055 * Math.sin(f * PI); pts.push([Math.cos(a) * r, Math.sin(a) * r, 0]); } g.add(ol(limb(pts, [.013, .013], 16, 8), ropeM, .005)); const b = ol(new THREE.TorusGeometry(.108, .02, 10, 28), toon(0xd9d2bc), .006), a = i * PI / 2 + PI / 4; P(b, Math.cos(a) * .36, Math.sin(a) * .36, 0); b.rotation.set(PI / 2, a, 0, 'ZXY'); b.rotation.set(0, 0, 0); b.lookAt(-Math.sin(a) * 9 + b.position.x, Math.cos(a) * 9 + b.position.y, 0); g.add(b); }
+  const ph = mkPhone(); ph.scale.setScalar(1.55); P(ph, 0, -.262, .12); ph.rotation.x = PI / 2 - .14; g.add(ph); const st = ol(limb([[-.1, -.235, .06], [-.075, -.29, .1], [0, -.302, .118], [.075, -.29, .1], [.1, -.235, .06]], [.013, .013], 18, 8), ropeM, .005); g.add(st); g.userData = { ph, strap: st }; return g; };
+export const wallRing = mkRing(); add(wallRing, -4.2, 2.45, 1.32, -PI / 2, ferry); wallRing.userData.ph.visible = wallRing.userData.strap.visible = false; ferry.add(P(box(.07, .035, .05, postM, .006), -4.1, 2.83, 1.32));
+export const looseRing = mkRing(); scene.add(looseRing); looseRing.visible = false;
+export const loosePhone = mkPhone(); scene.add(loosePhone); export const phoneGlow = glowSprite(0xdff0ff, 1); scene.add(phoneGlow);
+export { renderer, gl, ctx, scene, cam, hemi, moon, sun, cabL, sternL, phoneL, ringL, HEMI_N, HEMI_D, MOONL, MOONC, SUNC, RIMN, FOGN, FOGD, add, box, plane, glowSprite, dot, P, PI, clamp, face, skyD, skyN, stars, moonD, MOONDIR, moonPath, ripple, ferry, wallM, doorP, panelM, mastL, redL, grnL, sternG, island, idock, isM, lhG, lbeam, ISL_FAR, ISL_NEAR, plankM };
+const plankM = toon(0x6e5946, { surf: 0.4, plank: 0.24 }), pileM = toon(0x2e2620);
+const island = new THREE.Group(); scene.add(island);
+const isM = toon(0x2c3a2e, { fog: false });
+island.add(P(new THREE.Mesh(new THREE.SphereGeometry(30, 24, 10, 0, PI * 2, 0, PI / 2), isM), 62, -2, 0)); island.children[0].scale.set(1.0, 0.36, 1.25);
+const hillY = (x, z) => 10.8 * Math.sqrt(Math.max(0, 1 - ((x - 62) / 30) ** 2 - (z / 37.5) ** 2)) - 2;
+const lhouse = new THREE.Group(); island.add(lhouse); lhouse.position.set(30, 0.6, 8); island.add(P(box(5, 2.4, 5, toon(0x3a3a38), 0.04), 30, -0.6, 8));
+{ const tw = ol(new THREE.CylinderGeometry(0.9, 1.4, 11, 16), toon(0xf0ece0), 0.04); tw.position.y = 5.5; lhouse.add(tw); for (const y of [2.5, 6.5]) { const b = ol(new THREE.CylinderGeometry(1.32 - y * 0.035, 1.36 - y * 0.035, 1.3, 16), toon(0xb8322a), 0.0); b.position.y = y; lhouse.add(b); } const top = ol(new THREE.CylinderGeometry(1.1, 1.1, 1.4, 12), toon(0x2a3a3a), 0.03); top.position.y = 11.7; lhouse.add(top); const cap = ol(new THREE.ConeGeometry(1.3, 1.1, 12), toon(0xb8322a), 0.03); cap.position.y = 12.95; lhouse.add(cap); }
+const lhG = glowSprite(0xfff0c0, 7); lhG.position.set(30, 12.3, 8); island.add(lhG);
+const beamM = new THREE.MeshBasicMaterial({ color: 0xfff4d0, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+const beamG = new THREE.ConeGeometry(4, 90, 24, 1, true); beamG.translate(0, -45, 0); beamG.rotateZ(PI / 2); const lbeam = new THREE.Mesh(beamG, beamM); lbeam.position.set(30, 12.3, 8); island.add(lbeam);
+{ const q = rng(44); for (let i = 0; i < 14; i++) { const hx = 36 + q() * 24, hz = -20 + q() * 34, hh = 2.5 + q() * 2.5, by = hillY(hx, hz) - 0.5; const hb = box(3.2, hh, 3, toon([0x8a6a5a, 0x5a6a7a, 0xa89a7a][i % 3]), 0.03); hb.position.set(hx, by + hh / 2, hz); island.add(hb); const wl = glowSprite(0xffc070, 1.2); wl.position.set(hx - 1.62, by + hh * 0.5, hz); island.add(wl); } }
+const idock = new THREE.Group(); island.add(idock); idock.add(P(box(28, 0.22, 2.6, plankM, 0.03), 18, 1.15, -4.6)); for (let x = 5; x <= 31; x += 2.6) for (const z of [-5.7, -3.5]) idock.add(P(ol(new THREE.CylinderGeometry(0.15, 0.15, 2.6, 8), pileM, 0.02), x, 0, z));
+for (const x of [8, 16, 24]) { idock.add(P(box(0.12, 2.6, 0.12, postM), x, 2.45, -5.8)); }
+const ISL_FAR = [440, 0, -70], ISL_NEAR = [0, 0, 0];
