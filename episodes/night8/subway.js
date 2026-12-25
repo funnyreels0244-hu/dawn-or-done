@@ -51,7 +51,7 @@ export function makeCar() {
       const lf = new THREE.Group(); for (const [hh, yy, ww, zz] of [[1.1, -0.45, 0.68, 0], [0.1, 0.95, 0.68, 0], [0.8, 0.5, 0.13, -0.275], [0.8, 0.5, 0.13, 0.275]]) lf.add(P(ol(new THREE.BoxGeometry(0.05, hh, ww), STEEL, 0.008), 0, yy, zz)); const w = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.8), BM({ color: 0x0c1a20, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })); w.rotation.y = PI / 2; P(w, 0, 0.5, 0); lf.add(w);
       P(lf, X, 1.0, z + h * 0.35); lf.userData = { z0: z + h * 0.35, h, s, z }; g.add(lf); leaves.push(lf);
     }
-    g.add(P(ol(new THREE.CylinderGeometry(0.02, 0.02, 2 * CL, 8).rotateX(PI / 2), POLE, 0.006), X - s * 0.5, 1.95, 0));        // grab rail
+    g.add(P(ol(new THREE.CylinderGeometry(0.02, 0.02, 2 * CL, 8).rotateX(PI / 2), POLE, 0.006), X - s * 0.5, 2.12, 0));        // grab rail
     for (const z of DOORS) for (const d of [-0.85, 0.85]) g.add(P(ol(new THREE.CylinderGeometry(0.022, 0.022, CH, 10), POLE, 0.006), X - s * 0.62, CH / 2, z + d));
     const mp = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.3), toon(0xffffff, { map: mapTex })); mp.rotation.y = -s * PI / 2; P(mp, X - s * 0.035, 2.02, 2.7); g.add(mp);
   }
@@ -89,8 +89,9 @@ export const EXZ = -10.2, GAP = -4.8; export const exit = new THREE.Group(); { c
 export const SKN = toon(0xdfe4e6, { rim: 1.4 }), EYE = toon(0x101216), PUP = BM({ color: 0xf4fff8, fog: false });
 const MX = (px, py, pz, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(new THREE.Vector3(px, py, pz), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
 const G = (g, m) => g.applyMatrix4(m);
-const handGeo = (sx, flat) => { const L = [G(new THREE.SphereGeometry(1, 14, 10), MX(0, 0, 0, 0, 0, 0, 0.11, 0.13, flat ? 0.035 : 0.06))];
-  for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.28 + (i === 0 ? -0.5 : 0), len = i === 0 ? 0.13 : 0.2 + 0.03 * (2 - Math.abs(i - 2)); L.push(G(new THREE.CapsuleGeometry(0.018, len, 4, 8), MX(Math.sin(a) * (0.08 + len / 2), 0.1 + Math.cos(a) * len / 2, 0, 0, 0, -a))); } return mergeGeo(L).applyMatrix4(MX(0, 0, 0, 0, 0, 0, sx, 1, 1)); };
+const handGeo = (sx, flat) => { const L = [G(new THREE.SphereGeometry(1, 14, 10), MX(0, 0.01, 0, 0, 0, 0, 0.088, 0.115, flat ? 0.03 : 0.05))];
+  for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.28 + (i === 0 ? -0.5 : 0), len = i === 0 ? 0.13 : 0.2 + 0.03 * (2 - Math.abs(i - 2)); L.push(G(new THREE.CylinderGeometry(0.011, 0.021, len + 0.05, 9), MX(Math.sin(a) * (0.08 + len / 2), 0.1 + Math.cos(a) * len / 2, 0, 0, 0, -a))); } return mergeGeo(L).applyMatrix4(MX(0, 0, 0, 0, 0, 0, sx, 1, 1)); };
+const LB = (a, b, r0, r1) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), g = new THREE.CylinderGeometry(r1, r0, d.length(), 10); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())); g.translate(A.x + d.x / 2, A.y + d.y / 2, A.z + d.z / 2); return g; };
 // a rider faces +z in its own space; v: 0 = pressed, both hands on the glass; 1 = arms down; 2 = one hand up
 export function riderGeo(v) { const S = [], E = [], Pp = [];
   S.push(G(new THREE.CapsuleGeometry(0.17, 0.75, 6, 14), MX(0, 1.45, 0, 0, 0, 0, 1, 1, 0.7)));                       // torso
@@ -99,7 +100,7 @@ export function riderGeo(v) { const S = [], E = [], Pp = [];
   S.push(G(new THREE.SphereGeometry(1, 26, 18), MX(0, 2.29, 0.05, 0, 0, 0, 0.19, 0.29, 0.215)));                          // long head
   E.push(G(new THREE.TorusGeometry(0.17, 0.008, 6, 30, 1.7), MX(0, 2.135, 0.06, PI / 2, 0, PI / 2 - 0.85)));          // a mouth line that wraps round the face
   for (const s of [-1, 1]) { E.push(G(new THREE.SphereGeometry(1, 18, 12), MX(s * 0.068, 2.32, 0.238, 0, s * 0.3, s * 0.25, 0.05, 0.044, 0.035))); Pp.push(G(new THREE.SphereGeometry(0.011, 8, 6), MX(s * 0.062, 2.315, 0.272))); E.push(G(new THREE.SphereGeometry(1, 6, 4), MX(s * 0.02, 2.215, 0.258, 0, 0, s * 0.3, 0.007, 0.014, 0.01))); }
-  const arm = (s, up) => { if (up === 3) { S.push(G(new THREE.CapsuleGeometry(0.055, 0.34, 4, 10), MX(s * 0.3, 1.72, 0.16, -1.15, 0, -s * 0.55))); S.push(G(new THREE.CapsuleGeometry(0.048, 0.3, 4, 10), MX(s * 0.42, 1.84, 0.37, -1.5, 0, -s * 0.15))); S.push(G(handGeo(1, true), MX(s * 0.45, 1.9, 0.5, 0.05, 0, s * 0.5))); } else if (up) { S.push(G(new THREE.CapsuleGeometry(0.055, 0.42, 4, 10), MX(s * 0.26, 1.82, 0.12, -0.9, 0, -s * 0.4))); S.push(G(new THREE.CapsuleGeometry(0.048, 0.42, 4, 10), MX(s * 0.36, 2.05, 0.32, -1.3, 0, -s * 0.1))); S.push(G(handGeo(1, true), MX(s * 0.38, 2.12, 0.5, -PI / 2 + 0.05 + PI / 2, 0, s * 0.15)));
+  const arm = (s, up) => { if (up === 3) { const hx = s * 0.33, hy = s < 0 ? 1.8 : 1.68, hz = s < 0 ? 0.3 : 0.16, sh = [s * 0.2, 1.78, 0], el = [s * 0.46, 1.36, 0.16], wr = [hx + Math.sin(hz) * s * 0.1, hy - 0.1, 0.49]; S.push(LB(sh, el, 0.055, 0.046), LB(el, wr, 0.046, 0.03), G(new THREE.SphereGeometry(0.05, 12, 8), MX(...el)), G(handGeo(1, true), MX(hx, hy, 0.5, 0.04, 0, s * hz))); } else if (up) { S.push(G(new THREE.CapsuleGeometry(0.055, 0.42, 4, 10), MX(s * 0.26, 1.82, 0.12, -0.9, 0, -s * 0.4))); S.push(G(new THREE.CapsuleGeometry(0.048, 0.42, 4, 10), MX(s * 0.36, 2.05, 0.32, -1.3, 0, -s * 0.1))); S.push(G(handGeo(1, true), MX(s * 0.38, 2.12, 0.5, -PI / 2 + 0.05 + PI / 2, 0, s * 0.15)));
     } else { S.push(G(new THREE.CapsuleGeometry(0.05, 0.95, 4, 10), MX(s * 0.24, 1.32, 0, 0, 0, s * 0.08))); S.push(G(handGeo(1, false), MX(s * 0.29, 0.66, 0, PI, 0, s * 0.1))); } };
   arm(-1, v === 3 ? 3 : v === 0 || v === 2); arm(1, v === 3 ? 3 : v === 0); return [mergeGeo(S), mergeGeo(E), mergeGeo(Pp)]; }
 const grow = (g, w) => { const o = g.clone(), p = o.attributes.position, n = o.attributes.normal; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * w, p.getY(i) + n.getY(i) * w, p.getZ(i) + n.getZ(i) * w); return o; };
@@ -120,6 +121,9 @@ export function poseCrowd(t, { turn = 0, zr = 0, spread = 0, lean = 0 } = {}) { 
     E3.set(0, a, r.tilt * 0.2 + sw + lean); Q.setFromEuler(E3); M4.compose(V3.set(x, TY, z), Q, S3.setScalar(r.sc)); r.ms.forEach(m => m.setMatrixAt(r.i, M4)); } crowd.children.forEach(m => m.instanceMatrix.needsUpdate = true); }
 // the one at her window, with breath on the glass
 export const breather = new THREE.Group(); { const [sg, eg, pg] = riderGeo(3); breather.add(new THREE.Mesh(sg, SKN), new THREE.Mesh(grow(sg, 0.01), OUT), new THREE.Mesh(eg, EYE), new THREE.Mesh(pg, PUP)); }
+// the one that got inside: it stands where the last light just went out. walls of dark hide everything behind it
+export const inr = new THREE.Group(); { const [sg, eg, pg] = riderGeo(1); inr.add(new THREE.Mesh(sg, SKN), new THREE.Mesh(grow(sg, 0.01), OUT), new THREE.Mesh(eg, EYE), new THREE.Mesh(pg, PUP)); inr.rotation.y = PI; inr.scale.setScalar(0.87); }
+export const walls = [[0.55, 0.5], [0.9, 0.6], [1.3, 0.8], [1.8, 1]].map(([z, o]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * HW + 0.04, CH + 0.1), BM({ color: 0x010304, transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: o === 1, fog: false })); m.userData.dz = z; m.renderOrder = 20; return m; });
 export const fogM = BM({ map: dot, color: 0xdfeaf0, transparent: true, opacity: 0.0, depthWrite: false, fog: false, side: THREE.DoubleSide });
 export const fogs = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), fogM.clone()); m.rotation.y = PI / 2; return m; });
 // a long pale finger for the writing shot

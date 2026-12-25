@@ -51,11 +51,10 @@ breath(0.0, 0.9, 0.5, 600); boom(0.0, 1.0); stab(0.02, 0.4); whoosh(at('f0', 0.1
 squeal(at('scratch', 0.1), 0.5, 0.08, 3600); squeal(at('scratch', 0.55), 0.35, 0.07, 3300)
 beat(at('scratch_her', 0.2), 0.7)
 # lights going out, one relay at a time
-for s, a0, a1 in (('dark_back', 8.2, 4.4), ('lights_go', 4.4, 2.1), ('seat_dark', 2.1, 0.0)):
-    for z in range(-7, 9, 2):
-        if a1 < z <= a0:
-            f = (a0 - z) / (a0 - a1); click(at(s, f if s != 'dark_back' else 0.1 + 0.9 * f), 0.6, 600); clunk(at(s, f), 0.3)
-boom(at('dark_back', 0.1), 1.1, 42); stab(at('dark_back', 0.1), 0.5, (208, 220, 311, 330)); beat(at('seat_dark', 0.85), 1.0)
+# each light that dies: a clunk, a drop, and the thing one step closer (same moments as the picture)
+for s, f, g in (('dark_back', 0.34, 0.8), ('dark_back', 0.72, 0.9), ('lights_go', 0.0, 1.0), ('lights_go', 0.5, 1.2)):
+    click(at(s, f), 0.7, 600); clunk(at(s, f), 0.5); boom(at(s, f), g, 44, 1.0)
+stab(at('dark_back', 0.34), 0.45, (208, 220, 311, 330)); stab(at('lights_go', 0.5), 0.6, (196, 208, 311, 330)); beat(at('seat_dark', 0.3), 1.0); beat(at('seat_dark', 0.85), 1.0)
 # walking
 for s in ('stand', 'feet', 'door1', 'look_back', 'black_car', 'fog_track', 'fog_close', 'man_reveal', 'rules_wide'):
     for f in np.arange(0.1, 1, 0.24): step(at(s, f), 0.28)
