@@ -39,7 +39,7 @@ def snap(a, g=0.6):
 ext = ['plead', 'thermo', 'yard', 'twenty', 'smile', 'smiles', 'yard_far', 'hunt', 'hunt2', 'hunt3', 'found', 'whistle', 'hears', 'one_head', 'all_heads', 'he_runs']
 wd = np.full(n, 0.35)
 for s in ext: wd[int(at(s) * SR):int(at(s, 1) * SR)] = 1.0
-wd[int(at('grab') * SR):int(at('grab', 1) * SR)] = 0.9; wd[int(at('dawn') * SR):int(at('loop') * SR)] = 0.12
+wd[int(at('grab') * SR):int(at('pull', 1) * SR)] = 0.9; wd[int(at('dawn') * SR):int(at('loop') * SR)] = 0.12
 w = int(0.05 * SR); wd = np.convolve(np.pad(wd, (w, w), mode='edge'), np.ones(2 * w + 1) / (2 * w + 1), 'valid')
 nz = R.standard_normal(n); gust = 0.6 + 0.4 * np.sin(2*np.pi*0.23*t) * np.sin(2*np.pi*0.41*t + 1); out += (bp(nz, 420, 5) * 0.9 + bp(nz, 760, 12) * (0.5 + 0.5*np.sin(2*np.pi*0.31*t)) * 0.8) * gust * wd * 0.22
 fire = 1.0 - np.clip((wd - 0.35) * 2, 0, 1); fire[int(at('dawn') * SR):] *= 0.2; out += lp(R.standard_normal(n), 0.03) * fire * 0.22
@@ -47,7 +47,7 @@ x = 0.0
 while x < at('dawn'):
     if fire[int(x * SR)] > 0.5: click(x, 0.05 + 0.1 * R.random(), 1500 + 2500 * R.random())
     x += 0.05 + 0.3 * R.random()
-tens = env([(0, 1.5), (at('sleeper'), 0.9), (at('both'), 1.4), (at('latch'), 1.1), (at('think'), 0.7), (at('wipe'), 1.0), (at('twenty'), 1.9), (at('smiles', 1), 1.7), (at('relief'), 0.4), (at('ask', 1), 0.5), (at('what_dog'), 0.2), (at('ice'), 1.5), (at('back_up'), 1.7), (at('hunt'), 1.4), (at('hunt3', 1), 2.0), (at('found'), 0.6), (at('whistle'), 0.3), (at('one_head'), 0.8), (at('all_heads'), 2.0), (at('grab', 1), 1.8), (at('stands'), 1.4), (at('coals'), 2.1), (at('melt'), 1.2), (at('dawn'), 0.3), (at('count3'), 0.7), (at('twenty_dawn'), 1.5), (at('behind'), 1.2), (D, 1.5)])
+tens = env([(0, 1.5), (at('sleeper'), 0.9), (at('both'), 1.4), (at('latch'), 1.1), (at('no_breath'), 0.9), (at('wipe'), 1.0), (at('twenty'), 1.9), (at('smiles', 1), 1.7), (at('relief'), 0.4), (at('ask', 1), 0.5), (at('what_dog'), 0.2), (at('ice'), 1.5), (at('back_up'), 1.7), (at('hunt'), 1.4), (at('hunt3', 1), 2.0), (at('found'), 0.6), (at('whistle'), 0.3), (at('one_head'), 0.8), (at('all_heads'), 2.0), (at('pull', 1), 1.8), (at('stands'), 1.4), (at('coals'), 2.1), (at('melt'), 1.2), (at('dawn'), 0.3), (at('count3'), 0.7), (at('count3', 0.4), 1.6), (at('twenty_dawn', 1), 1.2), (at('behind'), 1.2), (D, 1.5)])
 out += (np.sin(2*np.pi*55*t) + 0.6*np.sin(2*np.pi*65.4*t + 0.3*np.sin(0.7*t)) + 0.35*np.sin(2*np.pi*82.4*t) + 0.22*np.sin(2*np.pi*110*t*(1+0.002*np.sin(0.3*t)))) * 0.065 * tens
 def pulse(a, b, g=0.5, bpm=120):
     x = a; i = 0
@@ -59,40 +59,42 @@ def fists(a, b, g):
         x = j / 2.6 - 0.12 + 0.06
         if x >= a: knock(x, g * (0.85 + 0.3 * R.random()))
         j += 1
-knock(0.0, 1.1); boom(0.0, 1.1); stab(0.02, 0.45, (220, 262, 311, 330)); fists(0.05, at('turn'), 0.95); fists(at('turn'), at('both'), 0.4); fists(at('both'), at('rule'), 0.8); fists(at('rule'), at('think'), 0.5)
+knock(0.0, 1.1); boom(0.0, 1.1); stab(0.02, 0.45, (220, 262, 311, 330)); fists(0.05, at('turn'), 0.95); fists(at('turn'), at('both'), 0.4); fists(at('both'), at('rule'), 0.8); fists(at('rule'), at('no_breath'), 0.5)
 boom(at('turn', 0.4), 0.8, 46); breath(at('sleeper', 0.1), 1.0, 0.3); boom(at('both'), 1.2); stab(at('both'), 0.5); creak(at('rule', 0.2), 0.6, 0.25); boom(at('rule'), 0.7); click(at('latch', 0.6), 0.4, 900)
 for f in (0.1, 0.35, 0.6, 0.85): breath(at('plead', f), 0.25, 0.2)
-boom(at('thermo'), 0.6, 44); beat(at('think'), 0.8); beat(at('think', 0.6), 0.8)
+boom(at('thermo'), 0.6, 44); stab(at('no_breath'), 0.35, (208, 220, 311, 330)); beat(at('no_breath', 0.1), 0.9); beat(at('no_breath', 0.6), 0.9)
 for f in (0.15, 0.45, 0.75): thud(at('to_window', f), 0.35); creak(at('to_window', f), 0.16, 0.15)
 for i in range(3): k = K(0.3); add(at('wipe', 0.08 + i * 0.27), bp(R.standard_normal(len(k)), 2100, 7) * np.sin(np.pi*k/0.3) * 0.8, 0.45)
 boom(at('twenty'), 1.4, 40, 2.4); stab(at('twenty'), 0.7, (208, 220, 294, 311)); box(at('smile', 0.1), at('relief'), 0.16, 0.02); boom(at('smile'), 0.6)
 box(at('relief', 0.1), at('wake'), 0.09); 
 for f in (0.1, 0.35, 0.6, 0.85): crunch(at('wake', f), 0.15)
-boom(at('what_dog', 0.55), 0.9, 40); stab(at('ice'), 0.6, (220, 233, 311, 330)); box(at('ice', 0.2), at('fire_hands'), 0.12, 0.03); boom(at('fire_hands'), 0.7)
+boom(at('what_dog', 0.55), 0.9, 40); stab(at('ice'), 0.6, (220, 233, 311, 330)); box(at('ice', 0.2), at('back_up'), 0.12, 0.03); boom(at('ice', 0.05), 0.7)
 for f in (0.2, 0.55, 0.9): thud(at('back_up', f), 0.4)
 stab(at('back_up'), 0.35); boom(at('yard_far'), 0.9)
 pulse(at('hunt'), at('hunt3'), 0.6, 120)
 for f in (0.02, 0.35, 0.68): beat(at('hunt3', f), 1.1); click(at('hunt3', f), 0.5, 1900); boom(at('hunt3', f), 0.5, 60, 0.6)
 for f in (0.15, 0.55): breath(at('found', f), 0.5, 0.4)
-whoosh(at('found', 0.1), 0.5, 0.8); boom(at('found'), 0.8, 58); click(at('no_door', 0.5), 0.3, 800); creak(at('chute', 0.15), 0.7, 0.6, 240); thud(at('chute', 0.75), 0.6)
+whoosh(at('found', 0.1), 0.5, 0.8); boom(at('found'), 0.8, 58); stab(at('no_door', 0.3), 0.6, (208, 220, 294, 311)); boom(at('no_door', 0.3), 0.8, 42); creak(at('chute', 0.15), 0.7, 0.6, 240); thud(at('chute', 0.75), 0.6)
 whistle(at('whistle', 0.12), 0.34); whistle(at('hears', 0.05), 0.1); beat(at('hears', 0.3), 0.8)
 snap(at('one_head', 0.33), 0.9); stab(at('one_head', 0.35), 0.4)
 for f in (0.05, 0.14, 0.22, 0.3, 0.38): snap(at('all_heads', f), 0.9)
 boom(at('all_heads', 0.05), 1.4); stab(at('all_heads', 0.08), 0.8)
 x = at('he_runs')
 while x < at('grab'): crunch(x, 0.75); thud(x, 0.35); x += 0.14 + 0.03 * R.random()
-pulse(at('he_runs'), at('grab', 1), 0.8, 176); x = at('grab', 0.1); thud(x, 0.8)
-while x < at('grab', 1): crunch(x, 0.45); x += 0.2
+pulse(at('he_runs'), at('pull', 1), 0.8, 176); x = at('grab', 0.1); thud(x, 0.8)
+thud(at('pull'), 0.6)
+while x < at('pull', 1): crunch(x, 0.45); x += 0.2
 creak(at('stands', 0.15), 0.8, 0.5, 200); boom(at('stands', 0.2), 1.1, 42); stab(at('stands', 0.45), 0.55, (208, 220, 294, 311)); box(at('stands', 0.5), at('coals'), 0.12, 0.05); thud(at('stands_close', 0.2), 0.6); thud(at('stands_close', 0.7), 0.7)
 whoosh(at('coals', 0.3), 0.45, 1.1); k = K(1.2); add(at('coals', 0.4), bp(R.standard_normal(len(k)), 900, 2) * np.exp(-k*2.2) * 1.3, 0.8); boom(at('coals', 0.4), 1.2, 60)
 k = K(at('dawn') - at('melt') + 0.2); add(at('melt'), bp(R.standard_normal(len(k)), 5200, 2) * np.exp(-k*1.2) * 1.2, 0.55); k = K(1.1); add(at('melt', 0.1), np.sin(2*np.pi*np.cumsum(330 - 210*k/1.1 + 9*np.sin(2*np.pi*6*k))/SR) * np.sin(np.pi*k/1.1), 0.22)
 for i in range(7): k = K(0.12); add(at('melt', 0.35 + i * 0.09), np.sin(2*np.pi*(500 + 900*k/0.12)*k) * np.exp(-k*30), 0.16)
-creak(at('dawn', 0.05), 0.9, 0.4, 180); k = K(at('twenty_dawn') - at('dawn', 0.3)); add(at('dawn', 0.3), (np.sin(2*np.pi*196*k) + 0.6*np.sin(2*np.pi*246.9*k) + 0.5*np.sin(2*np.pi*293.7*k)) * np.minimum(1, k) * np.minimum(1, (k[-1] - k) * 1.5) * 0.09, 0.8)
+creak(at('dawn', 0.05), 0.9, 0.4, 180); k = K(at('count3', 0.4) - at('dawn', 0.3)); add(at('dawn', 0.3), (np.sin(2*np.pi*196*k) + 0.6*np.sin(2*np.pi*246.9*k) + 0.5*np.sin(2*np.pi*293.7*k)) * np.minimum(1, k) * np.minimum(1, (k[-1] - k) * 1.5) * 0.09, 0.8)
 def chirp(a, g=0.12): k = K(0.3); f = 2300 - 900*k/0.3 + 300*np.sin(2*np.pi*14*k); add(a, np.sin(2*np.pi*np.cumsum(f)/SR) * np.sin(np.pi*k/0.3), g)
 chirp(at('dawn', 0.5)); chirp(at('snowmen', 0.5), 0.09)
-def ticks(s, m):     # one soft pop for each number that lands
-    for i in range(m): add(at(s, 0.85 * i / m) + 0.02, bell(700 + 45 * i, 0.3), 0.16)
-ticks('count2', 8); ticks('count3', 10); boom(at('twenty_dawn', 0.45), 1.4, 40, 2); stab(at('twenty_dawn', 0.45), 0.75, (208, 220, 294, 311)); beat(at('behind'), 0.9); beat(at('behind', 0.3), 0.9); boom(at('behind', 0.52), 1.3); stab(at('behind', 0.52), 0.7); box(at('behind', 0.6), at('loop', 0.3), 0.14, 0.06)
+for i in range(19): add(at('count3', i * 0.0195) + 0.02, bell(620 + 32 * i, 0.25), 0.15)
+boom(at('count3', 0.4), 1.4, 40, 2); stab(at('count3', 0.4), 0.75, (208, 220, 294, 311))
+for f in (0.12, 0.5, 0.88): breath(at('twenty_dawn', f) - 0.1, 0.55, 0.6)     # he is alive: you hear him breathe
+beat(at('twenty_dawn', 0.3), 0.8); beat(at('behind'), 0.9); beat(at('behind', 0.5), 0.9); boom(at('behind2', 0.3), 1.3); stab(at('behind2', 0.3), 0.7); box(at('behind2', 0.35), at('loop', 0.3), 0.14, 0.06)
 knock(at('loop', 0.32), 1.2); boom(at('loop', 0.34), 1.1); fists(at('loop', 0.4), D, 0.9)
 for l in L:
     if l.get('cap') and l['t0'] > 1 : whoosh(l['t0'] - 0.03, 0.28, 0.3)
