@@ -29,6 +29,9 @@ YouTube's curve for Night 1 falls almost twice as far between 4 and 12 s as in t
 - `node flash.js episodes/nightN/scene.js`: tests the WHOLE night for unsafe flashing on small frames, here, before the cloud build. About 3 minutes. Add from and to seconds for one part (`... scene.js 20 23`) after a fix. A FAIL means don't dispatch. It would have caught all three builds that died on 24 Dec.
 - `node scan.js episodes/nightN/scene.js`: finds black frames (a camera inside a wall).
 
+- `python3 listen.py nightN_master.mp4 episodes/nightN/timeline.json` on the FINISHED video: a speech recognizer writes down what it hears. Read every LOOK line; wrong or missing real words mean viewers won't catch them either. Setup is at the top of the file.
+- No red cross on white, ever (hospitals, first aid): that emblem is protected. Use a white H on blue, as in Night 3.
+
 ## The v3 kit in engine.js
 - `person({top,legs,hair,skin,jacket,hairStyle,hat,apron})`: `jacket` is the colour of the shirt under an open jacket (gives long sleeves, lapels, pockets). `hairStyle`: short, long, under (for people in hats), none. They blink and breathe by themselves. `setMood()`: calm, scared, shocked, determined, happy.
 - `.pose({armL,armR,elL,elR,legL,legR,knL,knR,lean,twist,tilt,spread,headX,headY,headZ,y})`. `reachTo(who,'R',[x,y,z])` puts a hand exactly on a point (torso space, -z is forward). Use it for holding, hushing, grabbing.
