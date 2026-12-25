@@ -73,7 +73,7 @@ k = K(at('valley') - at('dawn')); add(at('dawn'), (np.sin(2*np.pi*196*k) + 0.6*n
 def chirp(a, g=0.12): k = K(0.3); f = 2300 - 900*k/0.3 + 300*np.sin(2*np.pi*14*k); add(a, np.sin(2*np.pi*np.cumsum(f)/SR) * np.sin(np.pi*k/0.3), g)
 chirp(at('dawn', 0.5)); chirp(at('relief', 0.4), 0.09); k = K(0.9); add(at('dawn_top', 0.42), np.sin(2*np.pi*np.cumsum(300 - 240*k/0.9)/SR) * np.exp(-k*3), 0.6); click(at('dawn_top', 0.42), 0.7, 600)
 hiss(at('relief', 0.02), at('relief2', 0.98), 0.4); ring(at('relief2', 0.35), 0.16, 0.9, True); beat(at('valley', 0.2), 0.7); beat(at('valley', 0.65), 0.8); add(at('his', 0.35), bell(700, 0.5), 0.3)
-boom(at('his2', 0.32), 1.6, 40, 2.2); stab(at('his2', 0.32), 0.95, (196, 208, 277, 294)); add(at('his2', 0.32), bell(660, 0.5), 0.3)
+boom(at('his2', 0.2), 1.6, 40, 2.2); stab(at('his2', 0.2), 0.95, (196, 208, 277, 294)); add(at('his2', 0.2), bell(660, 0.5), 0.3)
 whoosh(at('loop', 0.45), 0.6, 1.0); creak(at('loop', 0.5), 0.7, 0.4, 150); boom(at('loop', 0.42), 0.9)
 for l in L:
     if l.get('cap') and l['t0'] > 1 : whoosh(l['t0'] - 0.03, 0.28, 0.3)

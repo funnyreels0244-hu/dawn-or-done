@@ -23,7 +23,7 @@ for who, v in script.get('voices', {}).items():
 SR = 24000
 pieces, t, prev = [], 0.05, None
 for ln in script['lines']:
-    style, speed = V[ln['who']]
+    style, speed = V[ln['who']]; speed -= ln.get('slow', 0)   # "slow": 0.12 = say this line slower when listen.py misheard it
     takes = [k.create(ln['text'], voice=style, speed=speed + d, lang='en-us')[0] for d in (0.0, 0.04)]
     # pick the take with the least leading/trailing silence (tighter = punchier)
     def trim(a):
@@ -33,7 +33,7 @@ for ln in script['lines']:
     if prev is not None:
         t += GAP['same'] if prev == ln['who'] else GAP['switch']
     ln['t0'] = round(t, 3); ln['dur'] = round(len(s) / SR, 3); ln['t1'] = round(t + len(s) / SR, 3)
-    pieces.append((ln['who'], t, s)); t += len(s) / SR; prev = ln['who']
+    pieces.append((ln['who'], t, s)); t += len(s) / SR + min(0.4, ln.get('hold', 0)); prev = ln['who']   # "hold": 0.3 = stay on the last picture a bit longer
 total = t + 0.35
 whos = sorted({w for w, _, _ in pieces}, key=lambda w: w != 'nar'); files = []
 for who in whos:
