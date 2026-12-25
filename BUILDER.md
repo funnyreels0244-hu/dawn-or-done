@@ -31,6 +31,8 @@ YouTube's curve for Night 1 falls almost twice as far between 4 and 12 s as in t
 
 - `python3 listen.py nightN_master.mp4 episodes/nightN/timeline.json` on the FINISHED video: a speech recognizer writes down what it hears. Read every LOOK line; wrong or missing real words mean viewers won't catch them either. Setup is at the top of the file.
 - No red cross on white, ever (hospitals, first aid): that emblem is protected. Use a white H on blue, as in Night 3.
+- **Show what the voice says.** With the sweep.js sheet open, go line by line: read the words, then ask whether somebody with the sound off would see that happen. "The car goes dark" over a bright car is a miss, even when every check passes (Night 8, first version). The "turn" line at 4 to 10 s matters most: put the threat itself in the picture there, closer in each shot.
+- Hands: look at every hand near the camera at full size. The palm must read as a palm, with no lumps from the forearm behind it.
 
 ## The v3 kit in engine.js
 - `person({top,legs,hair,skin,jacket,hairStyle,hat,apron})`: `jacket` is the colour of the shirt under an open jacket (gives long sleeves, lapels, pockets). `hairStyle`: short, long, under (for people in hats), none. They blink and breathe by themselves. `setMood()`: calm, scared, shocked, determined, happy.
