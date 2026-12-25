@@ -11,14 +11,22 @@
    - Do I need to see second 6?
    - Does it look different from the last night's frame 0?
 4. Any "no", or a "meh"? Throw it away and build the next opening. Don't build the rest of a boring video.
-5. Note all 3 openings and which one won in the status doc.
+5. Put all 3 openings in script.json: `"openings": ["the one that won", "dropped", "dropped"]`. check.py stops the build without them (Night 7 on).
 
 Openings that passed: Night 3, hanging by one hand with the pile right under his boots ("one hand left on floor three"). Night 4, a phone with an alarm in his back pocket while something climbs over the rail behind him ("in forty seconds, this phone rings"), with a clock on screen that really counts to the ring. Night 5, a man sprinting at the camera with a hundred plastic hands behind him ("he ran. that was his mistake."); it scores 14 / 16 on opening.py against 7 / 6 for Night 4. Night 6, a boy slamming on the frosted window ("your brother's outside, begging you to open the door") and then the same boy asleep behind you: 11 / 10.
 
+## Seconds 4 to 12: the second hole (Coach, 24 Dec)
+YouTube's curve for Night 1 falls almost twice as far between 4 and 12 s as in the 50 s after that, and 6 to 8 s is its weakest spot against other Shorts. (One small video, so this is a test, not a law.) In those seconds the video said its rule again and explained the plan. Night 2 does the same there (a note with the rule, then a clock), and so does Night 4 (a sign with the rule).
+- Say the rule ONCE. Never again as a note, a sign or a second voice.
+- Between 4 and 10 s something goes wrong a second time, on screen, happening to the hero. Night 5 is close: the runner's footsteps stop around the corner (8.4 s). Night 6: one of the two brothers isn't him (5 s).
+- Mark that line `"beat": "turn"` in script.json. check.py stops the build if no line starting between 4 and 10 s has it (Night 7 on). The mark proves nothing by itself: ask if a stranger would gasp there.
+- Setting, time and plan come after 12 s, or inside the action.
+
 ## Hard rules, checked by code
-- `python3 check.py episodes/nightN`, right after make_voice.py: 62 to 120 s, first word by 0.3 s, hook done by 2.6 s and on screen, 8+ shots in the first 12 s, no shot over 2.6 s, no silence over 0.6 s, last line teases the next night. Too short? Add a real new beat, never slower talking.
+- `python3 check.py episodes/nightN`, right after make_voice.py: 62 to 120 s, first word by 0.3 s, hook done by 2.6 s and on screen, 8+ shots in the first 12 s, no shot over 2.6 s, no silence over 0.6 s, last line teases the next night, and from Night 7 on a "turn" line at 4 to 10 s and 3 openings in script.json. Too short? Add a real new beat, never slower talking.
 - `python3 opening.py <frames dir or mp4>`: frame 0 readable, movement in 0.3 s, first second keeps moving, no unsafe flashing.
 - `node sweep.js episodes/nightN/scene.js /tmp/sweep.jpg` before EVERY build: each shot at its start, middle and end on one sheet. Look at all of it. It finds a camera that flies through somebody, which stills and scan.js miss (Night 6, 0.6 s inside a hat).
+- `node flash.js episodes/nightN/scene.js`: tests the WHOLE night for unsafe flashing on small frames, here, before the cloud build. About 3 minutes. Add from and to seconds for one part (`... scene.js 20 23`) after a fix. A FAIL means don't dispatch. It would have caught all three builds that died on 24 Dec.
 - `node scan.js episodes/nightN/scene.js`: finds black frames (a camera inside a wall).
 
 ## The v3 kit in engine.js
@@ -49,7 +57,7 @@ Fix everything with a "no" before the build.
 ## Steps
 1. Step 0 above.
 2. script.json, `python3 episodes/make_voice.py episodes/nightN <voice model folder>`, check.py.
-3. All shots, `node qa.js episodes/nightN/scene.js /tmp/q`, full-size stills, scan.js.
+3. All shots, `node qa.js episodes/nightN/scene.js /tmp/q`, full-size stills, sweep.js, scan.js, flash.js.
 4. score.py (own synth). Run it once before committing: a renamed shot breaks it.
 5. Commit, then dispatch `episode.yml` with {"night":"nightN"}. Six machines render at once, about 20 minutes.
 6. It banks: branch media: `media/nightN_upload.mp4` (under 3.8 MB, only for uploads through Chrome), stills and captions. Release `masters`: `nightN_master.mp4`, FULL QUALITY. **YouTube always gets the master.**

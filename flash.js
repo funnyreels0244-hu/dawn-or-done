@@ -1,0 +1,20 @@
+// node flash.js <scene> [from] [to] : tests the WHOLE night for unsafe flashing on small frames, on this machine, BEFORE the cloud build.
+// Why: on 24 Dec 2026 three cloud builds died on flashing (Night 5 once, Night 6 twice) after 7 to 24 minutes each. Stills can't show flashing.
+// It serves the same scene with the picture drawn at a quarter size, then lets opening.py judge the frames. The limit lives only in opening.py.
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { spawnSync } from 'node:child_process'; import puppeteer from 'puppeteer-core';
+const [sc, from = 0, to] = process.argv.slice(2), root = path.resolve('.'), ty = { '.js': 'text/javascript', '.html': 'text/html' }, PG = `flash_${process.pid}.html`;
+const small = s => s.replace('gl.width = W; gl.height = H', 'gl.width = W / 4; gl.height = H / 4').replace('renderer.setSize(W, H, false)', 'renderer.setSize(W / 4, H / 4, false)')
+  .replace('new THREE.WebGLRenderTarget(W, H, { samples: 4', 'new THREE.WebGLRenderTarget(W / 4, H / 4, { samples: 0').replace('map = 2048', 'map = 512').replace('new THREE.DepthTexture(W, H,', 'new THREE.DepthTexture(W / 4, H / 4,');
+if ((small(fs.readFileSync('engine.js', 'utf8')).match(/W \/ 4/g) || []).length < 4) { console.error('flash.js no longer matches engine.js: update the replacements in small()'); process.exit(2); }
+const html = `<!doctype html><body><script type="module">const d = CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage = function (i, x, y, ...r) { return !r.length && i.width === 270 && i.height === 480 ? d.call(this, i, x, y, 1080, 1920) : d.call(this, i, x, y, ...r); };
+const S = await import('./${sc}'); window.S = S; window.ready = true;</script>`;
+const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), p = path.join(root, u); if (u === '/' + PG) { r.writeHead(200, { 'Content-Type': 'text/html' }); return r.end(html); }
+  if (!p.startsWith(root) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': ty[path.extname(p)] || 'application/octet-stream' }); p === path.join(root, 'engine.js') ? r.end(small(fs.readFileSync(p, 'utf8'))) : fs.createReadStream(p).pipe(r); }).listen(0);
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flash-')), N = Math.max(1, Number(process.env.JOBS || os.cpus().length)), t0 = Date.now(); let done = 0;
+const b = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', protocolTimeout: 600000, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+async function work(k) { const p = await b.newPage(); p.on('pageerror', e => console.error('ERR', e.message)); await p.goto(`http://localhost:${srv.address().port}/${PG}`); await p.waitForFunction('window.ready===true', { timeout: 120000, polling: 200 }); await p.evaluate(() => document.fonts.ready);
+  const A = Math.round(from * 30), B = Math.round(Number(to || await p.evaluate(() => S.duration)) * 30), a = A + Math.floor((B - A) * k / N), z = A + Math.floor((B - A) * (k + 1) / N);
+  for (let f = a; f < z; f++) { const d = await p.evaluate(t => { S.renderFrame(t); const o = window.o ||= Object.assign(document.createElement('canvas'), { width: 270, height: 480 }); o.getContext('2d').drawImage(document.querySelector('canvas:last-of-type'), 0, 0, 270, 480); return o.toDataURL('image/jpeg', .9).split(',')[1]; }, f / 30); fs.writeFileSync(`${dir}/f${String(f).padStart(5, '0')}.jpg`, Buffer.from(d, 'base64')); done++; } }
+try { await Promise.all([...Array(N).keys()].map(work)); } finally { await b.close(); srv.close(); }
+const r = spawnSync('python3', ['opening.py', dir], { encoding: 'utf8' }), line = r.stdout.split('\n').find(l => l.includes('flashes')); console.log(`${done} small frames in ${Math.round((Date.now() - t0) / 1000)} s`); console.log(line ? (Number(from) ? line + ` (count from ${from} s)` : line) : r.stderr);
+fs.rmSync(dir, { recursive: true, force: true }); process.exit(line && line.startsWith('PASS') ? 0 : 1);
