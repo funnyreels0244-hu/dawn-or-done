@@ -60,13 +60,14 @@ for s in ('crawl', 'crawl_down'):
 clang(at('crawl_down', 0.5), 0.45, 120); ring(at('reach', 0.0), 0.6, at('reach_close', 0.2) - at('reach')); click(at('reach_close', 0.2), 0.9, 900); boom(at('reach_close', 0.22), 0.6)
 hiss(at('listen', 0.02), at('listen', 0.98), 0.5); whoosh(at('hand_stop', 0.1), 0.5, 0.9); boom(at('hand_stop', 0.35), 1.0, 46); beat(at('hand_stop', 0.6), 0.9); beat(at('listen2', 0.3), 0.6); creak(at('hand_stop2', 0.3), 0.7, 0.3, 150)
 DD = said('dead', 'goes'); click(DD, 0.8, 700); dead(DD + 0.03, at('dead', 1), 0.4); boom(DD, 0.9)
-ring(at('next_wide', 0.05), 0.3, 1.0, True); ring(at('next_phone', 0.05), 0.55, 1.1); 
+ring(at('next_wide', 0.05), 0.3, 1.0, True); whoosh(at('next_wide') + 0.4, 0.5, 0.8); clang(at('next_wide') + 0.82, 0.7, 130); ring(at('next_phone', 0.05), 0.55, 1.1); 
 for f in (0.1, 0.4, 0.7, 0.95): thud(at('past', f), 0.4); click(at('past', f), 0.2, 1200)
 breath(at('past_close', 0.2), 0.6, 0.45); beat(at('past_close', 0.1), 1.0); beat(at('past_close', 0.65), 1.0)
 N7 = [at('count7') + 0.08 + i * (said('count7', 'seven') - at('count7') - 0.08) / 6 for i in range(7)]
 for i, a in enumerate(N7): add(a, bell(620 + 40 * i, 0.3), 0.22); thud(a, 0.15)
 boom(N7[6], 1.0, 44); ring(at('light_arm', 0.02), 0.55, 1.0); click(at('light_arm', 0.3), 0.4, 1500); boom(at('light_arm', 0.44), 0.9, 44); creak(at('light_arm', 0.46), 0.9, 0.4, 130)
 k = K(at('face') - at('follow1')); q = k / k[-1]; add(at('follow1'), (np.sin(2*np.pi*np.cumsum(140 + 260*q*q)/SR) + 0.6*np.sin(2*np.pi*np.cumsum(147 + 290*q*q)/SR)) * q * 0.5, 0.5)
+ring(at('follow1', 0.1), 0.3, 1.0, True); ring(at('follow2', 0.1), 0.2, 0.9, True); ring(at('face_wide', 0.1), 0.12, 0.8, True)
 for s in ('follow1', 'follow2', 'follow3'): whoosh(at(s, 0.1), 0.5, 0.7)
 boom(at('face'), 1.6, 40, 2.4); stab(at('face'), 0.9, (196, 208, 277, 294)); k = K(1.3); add(at('face', 0.15), lp(R.standard_normal(len(k)), 0.06) * (0.5 + 0.5*np.sin(2*np.pi*26*k)) * np.sin(np.pi*k/1.3) * 4, 0.6); boom(at('face_wide'), 0.9)
 for f in (0.6, 0.7): click(at('eyes', f), 0.6, 500)
