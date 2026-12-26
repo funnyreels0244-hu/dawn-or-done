@@ -14,6 +14,7 @@ rules = [
  ('no silence over 0.6 s', max(gaps) <= 0.6, round(max(gaps), 2)),
  ('last line teases the next night', 'next night' in L[-1]['text'], L[-1]['text']),
 ]
+EXPLAINS = r"\brule|\b(sign|note)\b.*\bsays?\b|\bnever\b|(till|until|to|before) dawn|dawn's|\b[ap]\.m\.|o'clock"  # words that tell instead of show
 n = int((re.findall(r'night (\d+)', T.get('title', '')) or [0])[0])
 if n >= 7:  # new nights only: Nights 1 to 6 were written before these two rules
     turn = [l['t0'] for l in L if l.get('beat') == 'turn' and 4 <= l['t0'] <= 10]; op = [o for o in T.get('openings', []) if str(o).strip()]
@@ -21,6 +22,9 @@ if n >= 7:  # new nights only: Nights 1 to 6 were written before these two rules
      ('something goes wrong AGAIN between 4 and 10 s (mark that line "beat": "turn")', bool(turn), turn or 'no line marked'),
      ('3 different openings were written ("openings": [won, dropped, dropped])', len(set(op)) >= 3, len(set(op))),
     ]
+if n >= 11:  # Coach, 25 Dec 2026: Nights 1 and 2 both lost most people at 4 to 13 s, while they repeated the rule and read a clock
+    told = [l['text'] for l in L if l['t0'] < 12.5 and re.search(EXPLAINS, l['text'].lower())]
+    rules.append(('rule, sign, note or time of night told at most ONCE before 12.5 s', len(told) <= 1, told or 'none'))
 bad = 0
 for name, ok, val in rules: print(('PASS ' if ok else 'FAIL ') + name + ' -> ' + str(val)); bad += not ok
 sys.exit(1 if bad else 0)
@@ -37,3 +41,7 @@ sys.exit(1 if bad else 0)
 #         then only 0.63 -> 0.34 over the last 50 s. Against other Shorts it is weakest at 6 to 8 s (0.40) and best at the end (0.95).
 #         Its lines there repeat the rule and explain. One small video, and replays blur the start, so re-check when Nights 2 to 4 have curves.
 #   openings: Night 6 wrote only two and Night 5 recorded none, so the build now asks for all three.
+#   told once: Night 2's curve (SrkDIldNRdo, 285 engaged views, read 25 Dec 2026) has the same hole as Night 1's: 1.07 -> 0.64 between 4.4 and 12.6 s,
+#         then 0.64 -> 0.38 over the last 43 s. A note with the rule and two clock lines play there. The word list only catches the plain cases:
+#         passing it doesn't make seconds 4 to 13 exciting. If a word is used in real action ("it never lets go"), say it another way. Drop this
+#         rule if Nights 5 to 10 (repaired, mostly events in those seconds) don't hold better there than Nights 1 and 2.

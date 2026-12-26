@@ -18,6 +18,8 @@ jobs:
         with: { node-version: 22 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      - name: was precheck.sh run on exactly these files (one second; only a warning for Nights 1 to 10)
+        run: bash precheck.sh --verify "$NIGHT"
       - name: tools
         run: |
           [[ "$NIGHT" =~ ^[a-z0-9_]+$ ]] || exit 1
@@ -106,4 +108,11 @@ jobs:
           [ -f episodes/$NIGHT/captions.json ] && cp episodes/$NIGHT/captions.json /tmp/out/${NIGHT}_captions.json
           git config user.name "dawn-or-done builder"; git config user.email "actions@users.noreply.github.com"
           rm -rf /tmp/m; if git ls-remote --exit-code origin media; then git fetch --depth 1 origin media && git worktree add /tmp/m FETCH_HEAD; else git worktree add --detach /tmp/m && (cd /tmp/m && git checkout --orphan media && git rm -rfq .); fi
-          mkdir -p /tmp/m/media && cp /tmp/out/* /tmp/m/media/ && cd /tmp/m && git add media && git commit -qm "bank $NIGHT" && git push origin HEAD:media
+          mkdir -p /tmp/m/media && cp /tmp/out/* /tmp/m/media/ && cd /tmp/m && git add media && git commit -qm "bank $NIGHT"
+          # two nights can bank in the same second (25 Dec: Night 9 lost to Night 4 and the run failed): take the newest branch, add our files again, push again
+          for i in 1 2 3 4 5 6; do
+            if git push origin HEAD:media; then break; fi
+            [ $i = 6 ] && exit 1
+            sleep $((RANDOM % 6 + 2)); git fetch --depth 1 origin media; git reset -q --hard FETCH_HEAD; cp /tmp/out/* media/; git add media
+            git diff --cached --quiet || git commit -qm "bank $NIGHT"
+          done
