@@ -5,7 +5,8 @@ from scipy.signal import lfilter, butter, sosfilt
 TL = json.load(open(sys.argv[1])); OUT = sys.argv[2]; SR = 48000; D = TL['duration']; n = int(SR * D); t = np.arange(n) / SR; R = np.random.default_rng(9); L = TL['lines']; S = {}
 for i, l in enumerate(L):
     a = l['t0'] if i else 0; e = L[i + 1]['t0'] if i < len(L) - 1 else D; m = len(l['shots'])
-    for j, s in enumerate(l['shots']): S[s] = (a + (e - a) * j / m, a + (e - a) * (j + 1) / m)
+    w = [0] + (l.get('cuts') or [(j + 1) / m for j in range(m)])
+    for j, s in enumerate(l['shots']): S[s] = (a + (e - a) * w[j], a + (e - a) * w[j + 1])
 at = lambda s, f=0.0: S[s][0] + (S[s][1] - S[s][0]) * f; out = np.zeros(n); K = lambda d: np.arange(int(d * SR)) / SR; N = lambda k: R.standard_normal(len(k)); lp = lambda x, a: lfilter([a], [1, a - 1], x)
 bp = lambda x, lo, hi: sosfilt(butter(2, [lo, hi], 'band', fs=SR, output='sos'), x)
 def add(a, s, g=1.0):
