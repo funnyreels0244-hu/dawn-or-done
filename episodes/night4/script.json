@@ -1,4 +1,4 @@
-{"title": "night 4: the night ferry", "voices": {"guest": {"mix": [["am_onyx", 0.45], ["bm_george", 0.55]], "speed": 0.98, "fx": "rubberband=pitch=0.88,highpass=f=70,lowpass=f=7000,bass=g=3:f=120,volume=1.75"}, "nar": {"fx": "asplit[a][b];[b]afftfilt=real='hypot(re,im)*cos((random(0)*2-1)*2*3.14)':imag='hypot(re,im)*sin((random(1)*2-1)*2*3.14)':win_size=512:overlap=0.75,highpass=f=1800,volume=0.22[w];[a]lowpass=f=9000[d];[d][w]amix=inputs=2:normalize=0"}}, "openings": ["your phone rings in forty seconds. (won: a phone with an alarm in his back pocket, a blind thing with huge ears coming over the rail behind it, and a clock that really runs out)", "everybody on this boat is barefoot. you're about to find out why. (dropped: a riddle, no danger in frame 0)", "no talking till dawn. (dropped: opens on a rule)"], "lines": [
+{"title": "night 4: the night ferry", "voices": {"guest": {"mix": [["am_onyx", 0.45], ["bm_george", 0.55]], "speed": 1.06, "fx": "rubberband=pitch=0.88,highpass=f=70,lowpass=f=7000,bass=g=3:f=120,volume=1.75"}, "nar": {"fx": "asplit[a][b];[b]afftfilt=real='hypot(re,im)*cos((random(0)*2-1)*2*3.14)':imag='hypot(re,im)*sin((random(1)*2-1)*2*3.14)':win_size=512:overlap=0.75,highpass=f=1800,volume=0.22[w];[a]lowpass=f=9000[d];[d][w]amix=inputs=2:normalize=0"}}, "openings": ["your phone rings in forty seconds. (won: a phone with an alarm in his back pocket, a blind thing with huge ears coming over the rail behind it, and a clock that really runs out)", "everybody on this boat is barefoot. you're about to find out why. (dropped: a riddle, no danger in frame 0)", "no talking till dawn. (dropped: opens on a rule)"], "lines": [
 {"who": "nar", "text": "your phone rings in forty seconds.", "shots": ["pocket"], "cap": "40 SECONDS"},
 {"who": "nar", "text": "and everything around this boat hunts by sound.", "shots": ["ferry_wide", "open_water"], "cap": "THEY HUNT\nBY SOUND", "capOn": "hunts"},
 {"who": "nar", "text": "they can't see you. but you breathe out, and one turns its head.", "shots": ["eyes_up", "hero_hush", "ear_turn"], "cap": "IT HEARD\nTHAT", "beat": "turn", "scare": [["ear_turn", 0.3, 0.8]], "capOn": "turns"},
@@ -17,13 +17,13 @@
 {"who": "nar", "text": "and they swim.", "shots": ["swim_rush"], "cap": "THEY SWIM", "capOn": "swim"},
 {"who": "nar", "text": "you dive under the bench and slap it blind. snooze. nine minutes.", "shots": ["dive_bench", "snooze"], "cap": "SNOOZE.\n9 MINUTES.", "capOn": "snooze"},
 {"who": "nar", "text": "hands crawl up the hull. nobody makes a sound.", "shots": ["hull_hands", "cabin_still"]},
-{"who": "guest", "text": "when it rings again, i start the engine. throw it far.", "shots": ["deckhand_plan", "ring_wall"]},
+{"who": "guest", "text": "leave it on. when it rings, i start the engine. throw it far.", "shots": ["deckhand_plan", "ring_wall"]},
 {"who": "nar", "text": "you wedge it in the life ring, and throw it.", "shots": ["wedge", "throw"], "cap": "THROW IT", "capOn": "throw"},
 {"who": "nar", "text": "it lands way out in the dark. you wait.", "shots": ["ring_lands", "wait_faces"]},
 {"who": "nar", "text": "twelve oh nine. it rings.", "shots": ["ring_rings"], "cap": "12:09"},
-{"who": "nar", "text": "every head turns away from the boat, and the engine roars.", "shots": ["heads_away", "engine_roar"], "cap": "GO", "capOn": "engine", "scare": [["heads_away", 0.3, 0.6], ["engine_roar", 0.483, 0.6]]},
-{"who": "nar", "text": "they chase the ringing. you run for the island, all night.", "shots": ["chase_ring", "ferry_run"]},
+{"who": "nar", "text": "every head turns away, and the engine roars.", "shots": ["heads_away", "engine_roar"], "cap": "GO", "capOn": "engine", "scare": [["heads_away", 0.3, 0.6], ["engine_roar", 0.483, 0.6]]},
+{"who": "nar", "text": "they chase the ringing. you run for the island.", "shots": ["chase_ring", "ferry_run"]},
 {"who": "nar", "text": "dawn. the dock. you step off barefoot, with no phone.", "shots": ["dawn_dock", "barefoot"], "cap": "DAWN"},
 {"who": "nar", "text": "and out there, every nine minutes, your alarm goes off.", "shots": ["ring_far", "ring_heads"], "cap": "EVERY\n9 MINUTES", "capOn": "every"},
-{"who": "nar", "text": "next night, they only chase what runs.", "shots": ["loop"]}
+{"who": "nar", "text": "next night, the mall. they only chase what runs.", "shots": ["mall", "loop"]}
 ]}
