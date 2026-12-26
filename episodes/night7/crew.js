@@ -1,7 +1,7 @@
 // Night 7 people: you (yellow rain jacket, white climbing helmet) and the man in the next tower (blue jacket, red cap, grey beard).
 // Hands and feet are put exactly where they hold and stand: hold() closes four fingers and a thumb around a bar, step() puts a sole on a rung.
 import { THREE, toon, ol, person, mergeGeo, reachTo, LOOK } from '../../engine.js';
-import { v4, arms5, face4 } from '../../figure.js';
+import { v4, arms5, face4, MOOD } from '../../figure.js';
 import { P, BM, glowS, handset, HL } from './tower.js';
 const PI = Math.PI, v3 = (x, y, z) => new THREE.Vector3(x, y, z), cap = (r, l) => new THREE.CapsuleGeometry(r, l, 5, 12), put = (g, x, y, z, a = 0, b = 0, c = 0) => { g.rotateX(a); g.rotateY(b); g.rotateZ(c); return g.translate(x, y, z); };
 const BAR = [0.047, -0.088];   // where a held bar sits in the glove: toward the palm, below the wrist
@@ -39,6 +39,8 @@ export const man = crew({ top: 0x3f73b0, legs: 0x4a4038, hair: 0x9a948c, skin: '
   const bL = []; for (let i = 0; i < 15; i++) { const a = (i / 14 - 0.5) * 2.7, c = Math.cos(a), l = 0.05 + 0.045 * c; bL.push(new THREE.SphereGeometry(1, 10, 8).scale(0.034, l, 0.026).rotateX(-0.25).rotateY(-a).translate(Math.sin(a) * 0.172, -0.145 - 0.085 * c, -c * 0.162 + 0.004)); } J.head.add(ol(mergeGeo(bL), G, 0.007)); 
   // his hand radio
   const rd = new THREE.Group(), B = toon(0x2b3342, { rim: 1.4 }); rd.add(ol(new THREE.CapsuleGeometry(0.034, 0.11, 6, 14).scale(1, 1, 0.72), B, 0.006), P(ol(new THREE.CylinderGeometry(0.008, 0.012, 0.1, 10), B, 0.004), 0.018, 0.135, 0), P(ol(new THREE.CylinderGeometry(0.009, 0.009, 0.02, 10), toon(0xffb23a), 0.003), -0.015, 0.105, 0)); man.radio = rd; }
+// two more moods for tonight, both with the mouth shut: listening in fear, and relief
+MOOD.hear = [1.32, 0, 0, .7, 14, -26, 'wave']; MOOD.relief = [1, .14, .1, 1.02, 7, -10, 'smirk'];
 // ---------- placing hands and feet ----------
 const A = v3(0, 0, 0), B_ = v3(0, 0, 0), C_ = v3(0, 0, 0), E = v3(0, 0, 0), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), rS = v3(0, 0, 0), rT = v3(0, 0, 0), rP = v3(0, 0, 0), rE = v3(0, 0, 0), rA = v3(0, 0, 0), rB = v3(0, 0, 0);
 function two(a, e, S, target, l1, l2, sg, pole) { rT.copy(target).sub(S); const far = rT.length(), d = Math.min(Math.max(far, 0.13), l1 + l2 - 0.003); rT.normalize(); const b = PI - Math.acos(Math.min(1, Math.max(-1, (l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2)))); e.rotation.set(sg * b, 0, 0); rP.set(0, -l1 - l2 * Math.cos(b), -sg * l2 * Math.sin(b)).normalize(); a.quaternion.setFromUnitVectors(rP, rT); rE.set(0, -1, 0).applyQuaternion(a.quaternion); rA.copy(rE).addScaledVector(rT, -rE.dot(rT)); rB.set(...pole); rB.addScaledVector(rT, -rB.dot(rT)); if (rA.lengthSq() > 1e-6 && rB.lengthSq() > 1e-6) { rA.normalize(); rB.normalize(); const ang = Math.atan2(rE.crossVectors(rA, rB).dot(rT), rA.dot(rB)); a.quaternion.premultiply(Q.setFromAxisAngle(rT, ang)); } return far - l1 - l2; }
