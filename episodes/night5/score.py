@@ -79,7 +79,7 @@ beat(at('stop_face', 0.0), 0.8); beat(at('stop_face', 0.6), 0.8); clack(at('inch
 x = at('inch', 0.6)
 while x < at('gate_lift'): beat(x, 0.8); x += 0.62
 breath(at('inch_side', 0.2), 0.8, 0.15)
-k = K(at('pour') - liftT); add(liftT, (np.sin(2*np.pi*(58 + 14*np.minimum(1, k))*k) * 0.5 + bp(R.standard_normal(len(k)), 900, 6) * (0.5 + 0.5*np.sin(2*np.pi*13*k)) * 0.9) * np.minimum(1, k*4) * np.minimum(1, (k[-1] - k) * 2), 0.5); thud(liftT, 0.7)
+dropT = at('gate_drop', 0.15); k = K(at('pour') - dropT); add(dropT, (np.sin(2*np.pi*(58 + 14*np.minimum(1, k))*k) * 0.5 + bp(R.standard_normal(len(k)), 900, 6) * (0.5 + 0.5*np.sin(2*np.pi*13*k)) * 0.9) * np.minimum(1, k*4) * np.minimum(1, (k[-1] - k) * 2), 0.5); thud(dropT, 0.6)
 x = at('she_runs')
 while x < at('snap_her'): thud(x, 0.45); click(x, 0.35, 900); x += 0.21
 click(at('gate_drop', 0.3), 0.4, 1200); snap(at('snap_her', 0.3), 1.0); snap(at('snap_her', 0.42), 0.8); boom(at('snap_her', 0.32), 1.2); stab(at('snap_her', 0.32), 0.7)
